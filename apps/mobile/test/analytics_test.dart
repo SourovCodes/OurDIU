@@ -18,6 +18,8 @@ class _Recorded implements Analytics {
   @override
   void paperDownload() {}
   @override
+  void askAi(String app) {}
+  @override
   void uploadStart(PaperSource source) {}
   @override
   void uploadSubmit(PaperSource source) {}

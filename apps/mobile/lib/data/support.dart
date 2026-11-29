@@ -76,3 +76,13 @@ Future<void> sendFeedback(AppDetails? details) =>
 /// The app's Play Store page, where a rating can be left. Unlike
 /// requestReview(), it always opens: Play limits how often the review card shows.
 Future<void> openStoreListing() => InAppReview.instance.openStoreListing();
+
+/// Opens [url] in the app that handles it, or the browser; false when nothing
+/// can, which some phones report by throwing rather than returning false.
+Future<bool> openExternal(Uri url) async {
+  try {
+    return await launchUrl(url, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
+}

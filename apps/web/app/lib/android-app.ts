@@ -119,8 +119,11 @@ export function declineApp() {
   document.cookie = `${APP_DECLINES_COOKIE}=${count}; Max-Age=${APP_SHEET_FOR_SECONDS}; Path=/; SameSite=Lax`;
 }
 
-/** Pages without the sheet: the app's own page, signing in and admin. */
-const NO_SHEET = /^\/(app|login|admin)(\/|$)/;
+/**
+ * Pages without the sheet (or the banner): the app's own page, signing in, admin,
+ * and the AI assistants' guide, which the app has no screen for.
+ */
+const NO_SHEET = /^\/(app|login|admin|questions\/ai)(\/|$)/;
 
 /** Crawlers and test tools that say Android: Google's smartphone crawler, Lighthouse. */
 const ROBOT = /bot|crawl|spider|lighthouse|headless/i;
@@ -151,7 +154,7 @@ export function offersAppSheet(
  */
 export const ANDROID_SCRIPT = `if (/${ANDROID.source}/i.test(navigator.userAgent) && !/${ROBOT.source}/i.test(navigator.userAgent)) document.documentElement.dataset.android = "";`;
 
-/** Whether a page has the app's banner: not `/app`, signing in or admin. */
+/** Whether a page has the app's banner: not on the `NO_SHEET` pages. */
 export function showsAppBanner(pathname: string) {
   return !NO_SHEET.test(pathname);
 }

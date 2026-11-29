@@ -26,6 +26,7 @@ const PUBLIC_PAGES = [
   "/questions/browse",
   "/questions/search?q=algorithms",
   "/questions/departments",
+  "/questions/ai",
   "/questions/departments/1",
   "/questions/courses/1",
   "/questions/1",

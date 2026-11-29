@@ -19,6 +19,8 @@ import '../../theme/exam_shape.dart';
 import '../../widgets/question_row.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/state_message.dart';
+import '../../data/ask_ai.dart';
+import 'ask_ai_sheet.dart';
 import 'engagement.dart';
 import 'paper_actions.dart';
 import 'paper_titles.dart';
@@ -230,6 +232,41 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     ),
   );
 
+  String _fileName(
+    QuestionDetail question,
+    List<Submission> published,
+    Map<int, String> titles,
+    Submission selected,
+  ) => paperFileName([
+    question.course.name,
+    question.examType.name,
+    question.semester.name,
+    if (published.length > 1) titles[selected.id]!,
+  ]);
+
+  /// Ask AI's "Send PDF": the share sheet with the file, as the share button does.
+  Future<void> _sendPdf(Uri url, String fileName) async {
+    try {
+      await sharePaper(
+        context,
+        dio: ref.read(dioProvider),
+        url: url,
+        fileName: fileName,
+      );
+      analytics.paperDownload();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Couldn't download the paper. Check your connection.",
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   Widget _buildReader(BuildContext context, QuestionDetail question) {
     final scheme = Theme.of(context).colorScheme;
     final padding = MediaQuery.paddingOf(context);
@@ -321,6 +358,33 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                               details: questionDetails(summary),
                             ),
                           ),
+                          if (url != null && selected != null)
+                            IconButton.filledTonal(
+                              tooltip: 'Ask AI',
+                              icon: const Icon(Icons.auto_awesome_rounded),
+                              onPressed: () => showAskAiSheet(
+                                context,
+                                paper: AskAiPaper(
+                                  course: question.course.name,
+                                  examType: question.examType.name,
+                                  semester: question.semester.name,
+                                  department: question.department.shortName,
+                                  url:
+                                      '$apiBaseUrl/questions/${question.id}'
+                                      '?submission=${selected.id}',
+                                  text: selected.text,
+                                ),
+                                onSendPdf: () => _sendPdf(
+                                  url,
+                                  _fileName(
+                                    question,
+                                    published,
+                                    titles,
+                                    selected,
+                                  ),
+                                ),
+                              ),
+                            ),
                           IconButton(
                             tooltip: saved ? 'Remove from saved' : 'Save',
                             isSelected: saved,
@@ -429,12 +493,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                     own: _isOwn(selected),
                     onVote: (value) => _vote(selected, value),
                     url: url,
-                    fileName: paperFileName([
-                      question.course.name,
-                      question.examType.name,
-                      question.semester.name,
-                      if (published.length > 1) titles[selected.id]!,
-                    ]),
+                    fileName: _fileName(question, published, titles, selected),
                   ),
                 ),
               ),

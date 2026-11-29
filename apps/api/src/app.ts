@@ -12,6 +12,7 @@ import { contributorRoutes } from "./routes/contributors";
 import { coverPageRoutes } from "./routes/cover-page";
 import { engagementRoutes } from "./routes/engagement";
 import { healthRoutes } from "./routes/health";
+import { mcpRoutes } from "./routes/mcp";
 import { meRoutes } from "./routes/me";
 import { questionRoutes } from "./routes/questions";
 import { routineRoutes } from "./routes/routine";
@@ -45,6 +46,8 @@ export function createApp() {
     .route("/", engagementRoutes)
     .route("/", avatarRoutes);
   app.route("/api/v1", v1);
+  // For AI assistants: JSON-RPC, not part of the REST API or its OpenAPI document.
+  app.route("/api/mcp", mcpRoutes);
 
   app.doc31("/api/v1/openapi.json", openApiConfig);
   app.get("/api/docs", Scalar({ url: "/api/v1/openapi.json" }));

@@ -12,6 +12,7 @@ export default [
   route("questions/search", "routes/questions-search.tsx"),
   route("questions/saved", "routes/questions-saved.tsx"),
   route("questions/exam-papers", "routes/questions-exam-papers.ts"),
+  route("questions/ai", "routes/questions-ai.tsx"),
   route("questions/departments", "routes/questions-departments.tsx"),
   route("questions/departments/:id", "routes/questions-department.tsx"),
   route("questions/courses/:id", "routes/questions-course.tsx"),

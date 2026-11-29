@@ -11,6 +11,7 @@ Submission submission(
   String? batch,
   Uploader? uploader,
   int likes = 0,
+  String? text,
 }) => Submission(
   id: id,
   status: status,
@@ -25,7 +26,7 @@ Submission submission(
   fileUrl: status == SubmissionStatus.published
       ? 'https://files.example/$id.pdf'
       : null,
-  text: null,
+  text: text,
 );
 
 QuestionDetail questionDetail(

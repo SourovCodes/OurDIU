@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/api.dart';
 import '../../data/settings.dart';
+import '../../data/support.dart';
 import '../../theme/theme.dart';
 
 /// The question bank in an AI app (docs/PLAN.md, decision 73), from Account: Ask
@@ -37,7 +37,9 @@ class _Step {
   final String? code;
   final String action;
   final String done;
-  final Future<void> Function() run;
+
+  /// Whether it worked: a step is ticked only then.
+  final Future<bool> Function() run;
 }
 
 class _StudyWithAiScreenState extends ConsumerState<StudyWithAiScreen> {
@@ -59,17 +61,16 @@ class _StudyWithAiScreenState extends ConsumerState<StudyWithAiScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 
-  Future<void> _copy(String text, String message) async {
+  Future<bool> _copy(String text, String message) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) _say(message);
+    return true;
   }
 
-  Future<void> _open(String url) async {
-    final opened = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
+  Future<bool> _open(String url) async {
+    final opened = await openExternal(Uri.parse(url));
     if (!opened && mounted) _say("Couldn't open it. Try on the website.");
+    return opened;
   }
 
   List<_Step> _steps() => switch (_app) {
@@ -98,7 +99,7 @@ class _StudyWithAiScreenState extends ConsumerState<StudyWithAiScreen> {
         done: 'Copied',
         run: () async {
           await Clipboard.setData(const ClipboardData(text: _testPrompt));
-          await _open(
+          return _open(
             'https://claude.ai/new?q=${Uri.encodeComponent(_testPrompt)}',
           );
         },
@@ -129,7 +130,7 @@ class _StudyWithAiScreenState extends ConsumerState<StudyWithAiScreen> {
         done: 'Copied',
         run: () async {
           await Clipboard.setData(const ClipboardData(text: _testPrompt));
-          await _open(
+          return _open(
             'https://chatgpt.com/?q=${Uri.encodeComponent(_testPrompt)}',
           );
         },
@@ -224,8 +225,8 @@ class _StudyWithAiScreenState extends ConsumerState<StudyWithAiScreen> {
                   done: _done.contains(i),
                   primary: i > 0,
                   onRun: () async {
-                    await step.run();
-                    if (mounted) setState(() => _done.add(i));
+                    final worked = await step.run();
+                    if (worked && mounted) setState(() => _done.add(i));
                   },
                 ),
               ),

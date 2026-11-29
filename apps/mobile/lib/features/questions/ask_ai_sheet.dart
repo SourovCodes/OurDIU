@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/analytics.dart';
 import '../../data/ask_ai.dart';
+import '../../data/support.dart';
 import '../../theme/theme.dart';
 
 /// Each app's mark: its initial on a colour, not its logo.
@@ -58,7 +58,7 @@ class _AskAiSheetState extends State<_AskAiSheet> {
     final (:url, :prefilled) = askAiUrl(app, prompt);
     await Clipboard.setData(ClipboardData(text: prompt));
     analytics.askAi(app.name.toLowerCase());
-    final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+    final opened = await openExternal(url);
     if (!mounted) return;
     _done(
       !opened

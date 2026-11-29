@@ -25,9 +25,9 @@ import { cn } from "~/lib/utils";
 
 /** Each app's mark: its initial on a colour, not its logo. */
 const APP_TONE: Record<AskAiAppId, string> = {
-  chatgpt: "bg-[#0F7A5F]",
-  gemini: "bg-[#2F62D6]",
-  claude: "bg-[#B4552F]",
+  chatgpt: "bg-[#0F7A5F] dark:bg-[#138363]",
+  gemini: "bg-[#2F62D6] dark:bg-[#356AE0]",
+  claude: "bg-[#B4552F] dark:bg-[#B85A35]",
 };
 
 const CHOICE =

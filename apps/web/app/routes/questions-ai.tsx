@@ -292,7 +292,7 @@ export default function QuestionsAi({ loaderData }: Route.ComponentProps) {
         to="/questions/browse"
         className="flex items-start gap-4 rounded-3xl bg-[#E2F4EE] p-4 text-[#00201A] hover:state-layer sm:p-5 dark:bg-[#0B3D31] dark:text-[#D6F5EA]"
       >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#006B5B] text-white">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#006B5B] text-white dark:bg-[#5BD5BC] dark:text-[#00201A]">
           <Sparkles className="size-5" aria-hidden />
         </span>
         <span className="space-y-0.5">

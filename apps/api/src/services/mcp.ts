@@ -33,8 +33,6 @@ const examPath = (id: number) => `/questions/${id}`;
 const paperPath = (questionId: number, submissionId: number) =>
   `/questions/${questionId}?submission=${submissionId}`;
 
-const lower = (s: string) => s.toLowerCase();
-
 const listDepartments: McpTool<McpEnv> = {
   name: "list_departments",
   title: "List departments",
@@ -137,16 +135,16 @@ const listExamsInput = z.object({
     .describe('Only this kind of exam, e.g. "Mid", "Final", "Quiz".'),
 });
 
-/** Every typed word is in the name ("spring 25" → "Spring 2025" by its digits). */
+/** Four-digit years as their last two digits: "Fall 2025" → "Fall 25". */
+const shortYears = (s: string) => s.replace(/\b20(\d\d)\b/g, "$1");
+
+/**
+ * Whether a semester's or exam type's name matches what was typed, by the one
+ * name-search rule (`matchRank`), with years compared on their last two digits so
+ * "Fall 2025", "Fall 25" and "2025" all find "Fall 25" (or "Fall 2025").
+ */
 function nameMatches(name: string, typed: string) {
-  // Years compare on their last two digits, so "Fall 2025", "Fall 25" and "2025"
-  // all find a semester stored as either "Fall 25" or "Fall 2025".
-  const year = (w: string) => w.replace(/^20(\d\d)$/, "$1");
-  const target = lower(name).split(/\s+/).map(year).join(" ");
-  return lower(typed)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => target.includes(year(w)));
+  return matchRank(shortYears(name), shortYears(typed)) !== null;
 }
 
 const listExams: McpTool<McpEnv> = {

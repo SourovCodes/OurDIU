@@ -1,3 +1,5 @@
+import 'package:diuqbank/features/account/study_with_ai_screen.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,6 +21,16 @@ List<String> recordClipboard(WidgetTester tester) {
     },
   );
   return copied;
+}
+
+/// Opening a link fails in tests (there's no URL launcher), but the failure
+/// arrives in real time, which `pumpAndSettle` alone doesn't wait for.
+Future<void> settleLaunch(WidgetTester tester) async {
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -77,5 +89,53 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('NEW'), findsNothing);
+  });
+
+  testWidgets('says so when no app can open the AI, and keeps the copy', (
+    tester,
+  ) async {
+    final copied = recordClipboard(tester);
+    await openQuestion(
+      tester,
+      questionDetail([submission(1, text: '1. What is a stack?')]),
+    );
+    await tester.tap(find.byTooltip('Ask AI'));
+    await tester.pumpAndSettle();
+    // Tests have no URL launcher, as a phone where nothing can open the link.
+    await tester.tap(find.text('ChatGPT'));
+    await settleLaunch(tester);
+    expect(copied, hasLength(1));
+    expect(
+      find.text(
+        "Couldn't open ChatGPT. The question is copied: paste it there.",
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a step that fails to open is not ticked', (tester) async {
+    recordClipboard(tester);
+    await pumpApp(tester);
+    await openAccount(tester);
+    await tester.tap(find.text('Study with AI'));
+    await tester.pumpAndSettle();
+
+    final open = find.text("Open Claude's connectors");
+    await tester.scrollUntilVisible(
+      open,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(StudyWithAiScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(open);
+    await settleLaunch(tester);
+    expect(find.text("Couldn't open it. Try on the website."), findsOneWidget);
+    expect(open, findsOneWidget);
+    expect(find.text('Opened'), findsNothing);
   });
 }

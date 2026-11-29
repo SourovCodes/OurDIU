@@ -44,6 +44,9 @@ test("a user adds a passkey, logs in with it and removes it", async ({
   await page.goto("/login?redirectTo=%2Faccount");
   await page.getByRole("button", { name: "Log in with a passkey" }).click();
   await expect(page).toHaveURL(/\/account$/);
+  // Reached by the log-in's redirect, not `goto`, so nothing waited for
+  // hydration: a click on the server's HTML before then opens no dialog.
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
   await expect(page.getByText(email)).toBeVisible();
 
   await passkeys.getByRole("button", { name: "Remove Passkey" }).click();

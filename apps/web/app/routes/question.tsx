@@ -354,7 +354,7 @@ export default function QuestionPage({ loaderData }: Route.ComponentProps) {
             {question.examType.name} · {question.semester.name}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2 max-sm:w-full">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full">
           {selected?.status === "published" && (
             <AskAiSheet
               paper={{

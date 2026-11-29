@@ -81,6 +81,8 @@ class AccountScreen extends ConsumerWidget {
                   ref.read(appearanceProvider.notifier).set(s.single),
             ),
             const SizedBox(height: 24),
+            const _StudyWithAiTile(),
+            const SizedBox(height: 12),
             Column(
               spacing: 2,
               children: [
@@ -189,6 +191,43 @@ class _Community extends ConsumerWidget {
           onTap: () => context.push('/home/contributors'),
         ),
       ],
+    );
+  }
+}
+
+/// Study with AI (study_with_ai_screen.dart): highlighted, and marked new, until
+/// it's been opened once.
+class _StudyWithAiTile extends ConsumerWidget {
+  const _StudyWithAiTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final seen = ref.watch(studyWithAiSeenProvider);
+    final fg = seen ? scheme.onSurface : scheme.onPrimaryContainer;
+    return Material(
+      color: seen ? scheme.surfaceContainerLow : scheme.primaryContainer,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: Icon(
+          Icons.auto_awesome_rounded,
+          color: seen ? scheme.onSurfaceVariant : scheme.primary,
+        ),
+        title: Text('Study with AI', style: TextStyle(color: fg)),
+        subtitle: Text(
+          'Use papers in ChatGPT, Claude and Gemini',
+          style: TextStyle(color: seen ? scheme.onSurfaceVariant : fg),
+        ),
+        trailing: seen
+            ? Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant)
+            : Badge(
+                label: const Text('NEW'),
+                backgroundColor: scheme.primary,
+                textColor: scheme.onPrimary,
+              ),
+        onTap: () => context.go('/account/ai'),
+      ),
     );
   }
 }

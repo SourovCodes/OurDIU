@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'api/generated/export.dart';
 import 'features/account/account_screen.dart';
+import 'features/account/study_with_ai_screen.dart';
 import 'features/browse/browse_screen.dart';
 import 'features/browse/course_screen.dart';
 import 'features/browse/department_screen.dart';
@@ -208,6 +209,10 @@ GoRouter buildRouter({String initialLocation = '/home'}) => GoRouter(
               path: '/account',
               builder: (context, state) => const AccountScreen(),
               routes: [
+                GoRoute(
+                  path: 'ai',
+                  builder: (context, state) => const StudyWithAiScreen(),
+                ),
                 GoRoute(
                   path: 'papers',
                   builder: (context, state) => const MyPapersScreen(),

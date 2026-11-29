@@ -64,3 +64,21 @@ class MyDepartment extends Notifier<int?> {
 final myDepartmentProvider = NotifierProvider<MyDepartment, int?>(
   MyDepartment.new,
 );
+
+/// Whether Account → Study with AI was opened; until then its tile stands out.
+class StudyWithAiSeen extends Notifier<bool> {
+  static const _key = 'study_with_ai_seen';
+
+  @override
+  bool build() => ref.watch(prefsProvider).getBool(_key) ?? false;
+
+  void see() {
+    if (state) return;
+    state = true;
+    ref.read(prefsProvider).setBool(_key, true);
+  }
+}
+
+final studyWithAiSeenProvider = NotifierProvider<StudyWithAiSeen, bool>(
+  StudyWithAiSeen.new,
+);

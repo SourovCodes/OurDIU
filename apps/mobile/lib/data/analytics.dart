@@ -23,6 +23,9 @@ abstract interface class Analytics {
 
   /// A paper's PDF was downloaded to share or save it.
   void paperDownload();
+
+  /// A paper was sent to an AI app (`chatgpt`, `gemini`, `claude`, or `copy`).
+  void askAi(String app);
   void uploadStart(PaperSource source);
   void uploadSubmit(PaperSource source);
 }
@@ -40,6 +43,9 @@ class NoAnalytics implements Analytics {
   void sharePaperLink(int questionId) {}
   @override
   void paperDownload() {}
+
+  @override
+  void askAi(String app) {}
   @override
   void uploadStart(PaperSource source) {}
   @override
@@ -88,6 +94,10 @@ class _FirebaseAnalytics implements Analytics {
 
   @override
   void paperDownload() => _firebase.logEvent(name: 'paper_download');
+
+  @override
+  void askAi(String app) =>
+      _firebase.logEvent(name: 'ask_ai', parameters: {'app': app});
 
   @override
   void uploadStart(PaperSource source) => _firebase.logEvent(

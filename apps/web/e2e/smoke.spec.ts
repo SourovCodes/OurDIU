@@ -30,7 +30,12 @@ test("the footer leads to the AI guide, which gives the MCP address", async ({
     .getByRole("link", { name: "Use with ChatGPT & Claude" })
     .click();
   await expect(page).toHaveURL(/\/questions\/ai$/);
-  await expect(page.getByText(`${E2E_ORIGIN}/mcp`)).toBeVisible();
+  // In the first step (the developers' note at the end says it too).
+  await expect(
+    page
+      .getByRole("list", { name: "Steps for Claude" })
+      .getByText(`${E2E_ORIGIN}/mcp`),
+  ).toBeVisible();
   // Opening the address itself in a browser lands on the guide.
   await page.goto("/mcp");
   await expect(page).toHaveURL(/\/questions\/ai$/);

@@ -31,7 +31,13 @@ describe("offersAppSheet", () => {
     expect(offersAppSheet(ANDROID, `${APP_SHEET_COOKIE}=1`, "/")).toBe(false);
     expect(offersAppSheet(IPHONE, "", "/")).toBe(false);
     expect(offersAppSheet(GOOGLEBOT, "", "/")).toBe(false);
-    for (const path of ["/app", "/login", "/admin", "/admin/questions"]) {
+    for (const path of [
+      "/app",
+      "/login",
+      "/admin",
+      "/admin/questions",
+      "/questions/ai",
+    ]) {
       expect(offersAppSheet(ANDROID, "", path)).toBe(false);
     }
     expect(offersAppSheet(ANDROID, "", "/apply")).toBe(true);
@@ -61,6 +67,7 @@ describe("showsAppBanner", () => {
     expect(showsAppBanner("/")).toBe(true);
     expect(showsAppBanner("/app")).toBe(false);
     expect(showsAppBanner("/login")).toBe(false);
+    expect(showsAppBanner("/questions/ai")).toBe(false);
     expect(showsAppBanner("/admin/submissions")).toBe(false);
   });
 });

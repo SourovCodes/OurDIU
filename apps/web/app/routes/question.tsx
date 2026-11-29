@@ -7,7 +7,13 @@ import type {
   QuestionList,
   Submission,
 } from "@ourdiu/shared";
-import { Clock, Download, FileX, RectangleHorizontal } from "lucide-react";
+import {
+  Clock,
+  Download,
+  FileX,
+  RectangleHorizontal,
+  Sparkles,
+} from "lucide-react";
 import { useRef } from "react";
 import {
   data,
@@ -37,6 +43,7 @@ import {
 } from "~/components/pdf-viewer";
 import { SaveButton } from "~/components/save-button";
 import { ShareButton } from "~/components/share-button";
+import { onFirstUse } from "~/components/on-first-use";
 import { PaperSwitcher, SubmissionList } from "~/components/submission-list";
 import { Button } from "~/components/ui/button";
 import { apiFetch, readJson } from "~/lib/api.server";
@@ -243,6 +250,12 @@ function viewerFor(
   };
 }
 
+/** Ask AI about this paper (components/ask-ai-sheet.tsx), loaded on first use. */
+const AskAiSheet = onFirstUse(
+  () => import("~/components/ask-ai-sheet"),
+  "dialog",
+);
+
 export default function QuestionPage({ loaderData }: Route.ComponentProps) {
   const { question, interactions, otherExams } = loaderData;
   const paperRef = useRef<HTMLDivElement>(null);
@@ -342,6 +355,25 @@ export default function QuestionPage({ loaderData }: Route.ComponentProps) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2 max-sm:w-full">
+          {selected?.status === "published" && (
+            <AskAiSheet
+              paper={{
+                course: question.course.name,
+                examType: question.examType.name,
+                semester: question.semester.name,
+                department: question.department.shortName,
+                url: `/questions/${question.id}?submission=${selected.id}`,
+                text: selected.text,
+              }}
+              pdfUrl={fileUrl}
+              trigger={
+                <Button variant="secondary" className="max-sm:order-first">
+                  <Sparkles aria-hidden />
+                  Ask AI
+                </Button>
+              }
+            />
+          )}
           {save}
           <ShareButton title={title} />
           {fileUrl && (

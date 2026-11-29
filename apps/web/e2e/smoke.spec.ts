@@ -21,6 +21,48 @@ import {
 
 failOnConsoleErrors();
 
+test("the footer leads to the AI guide, which gives the MCP address", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Use with ChatGPT & Claude" })
+    .click();
+  await expect(page).toHaveURL(/\/questions\/ai$/);
+  await expect(page.getByText(`${E2E_ORIGIN}/mcp`)).toBeVisible();
+  // Opening the address itself in a browser lands on the guide.
+  await page.goto("/mcp");
+  await expect(page).toHaveURL(/\/questions\/ai$/);
+});
+
+test("Ask AI opens the chosen AI app with the paper's question", async ({
+  page,
+}) => {
+  await page.goto("/questions/1");
+  await page.evaluate(() => {
+    const w = window as unknown as { opened: string[] };
+    w.opened = [];
+    window.open = (url) => {
+      w.opened.push(String(url));
+      return null;
+    };
+  });
+  await page.getByRole("button", { name: "Ask AI" }).click();
+  const sheet = page.getByRole("dialog", { name: "Ask AI about this paper" });
+  await sheet.getByRole("button", { name: "Explain the questions" }).click();
+  await sheet.getByRole("button", { name: "Claude" }).click();
+  await sheet.getByRole("button", { name: "Open Claude" }).click();
+  const opened = await page.evaluate(
+    () => (window as unknown as { opened: string[] }).opened,
+  );
+  expect(opened).toHaveLength(1);
+  const url = new URL(opened[0]!);
+  expect(url.origin + url.pathname).toBe("https://claude.ai/new");
+  expect(url.searchParams.get("q")).toMatch(/^Explain what each question/);
+  expect(url.searchParams.get("q")).toContain("/questions/1?submission=");
+});
+
 test("the footer leads to the app on Google Play", async ({ page }) => {
   await page.goto("/");
   // The footer's, not the Android banner's.

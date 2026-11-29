@@ -252,6 +252,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       { to: COMMUNITY_URL, label: "Telegram community" },
                       { to: FACEBOOK_PAGE_URL, label: "Facebook page" },
                       { to: "/app", label: "Get the app" },
+                      {
+                        to: "/questions/ai",
+                        label: "Use with ChatGPT & Claude",
+                      },
                       { to: "/admission", label: "Admission guide" },
                     ]}
                   />

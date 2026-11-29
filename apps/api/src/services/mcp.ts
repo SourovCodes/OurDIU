@@ -139,12 +139,14 @@ const listExamsInput = z.object({
 
 /** Every typed word is in the name ("spring 25" → "Spring 2025" by its digits). */
 function nameMatches(name: string, typed: string) {
-  const words = lower(typed).split(/\s+/).filter(Boolean);
-  const target = lower(name);
-  return words.every(
-    (w) =>
-      target.includes(w) || (/^\d{2}$/.test(w) && target.includes(`20${w}`)),
-  );
+  // Years compare on their last two digits, so "Fall 2025", "Fall 25" and "2025"
+  // all find a semester stored as either "Fall 25" or "Fall 2025".
+  const year = (w: string) => w.replace(/^20(\d\d)$/, "$1");
+  const target = lower(name).split(/\s+/).map(year).join(" ");
+  return lower(typed)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((w) => target.includes(year(w)));
 }
 
 const listExams: McpTool<McpEnv> = {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { semesters } from "../src/db/schema";
 import { saveText } from "../src/services/paper-text";
 import {
   api,
@@ -195,6 +196,32 @@ describe("POST /api/mcp", () => {
       exam_type: "final",
     });
     expect(finals.structuredContent.exams).toEqual([]);
+  });
+
+  it("matches semesters by year whether typed with two digits or four", async () => {
+    const { t } = await seedCourse();
+    const tag = crypto.randomUUID().slice(0, 6);
+    const [fall] = await db()
+      .insert(semesters)
+      .values({ name: `Fall 25 s${tag}` })
+      .returning();
+    const exam = await seedQuestion({
+      departmentId: t.cse.id,
+      courseId: t.algorithms.id,
+      semesterId: fall!.id,
+      examTypeId: t.final.id,
+    });
+    await seedSubmission(exam.id);
+    for (const semester of ["Fall 2025", "fall 25", "2025"]) {
+      const found = await call("list_exams", {
+        course_id: t.algorithms.id,
+        semester,
+      });
+      expect(
+        found.structuredContent.exams.map((e: { id: number }) => e.id),
+        semester,
+      ).toEqual([exam.id]);
+    }
   });
 
   it("returns an exam's paper text and links, never unpublished papers", async () => {

@@ -41,11 +41,16 @@ test("Ask AI opens the chosen AI app with the paper's question", async ({
 }) => {
   await page.goto("/questions/1");
   await page.evaluate(() => {
-    const w = window as unknown as { opened: string[] };
+    const w = window as unknown as { opened: string[]; order: string[] };
     w.opened = [];
+    w.order = [];
     window.open = (url) => {
       w.opened.push(String(url));
+      w.order.push("open");
       return null;
+    };
+    navigator.clipboard.writeText = async () => {
+      w.order.push("copy");
     };
   });
   await page.getByRole("button", { name: "Ask AI" }).click();
@@ -57,6 +62,10 @@ test("Ask AI opens the chosen AI app with the paper's question", async ({
     () => (window as unknown as { opened: string[] }).opened,
   );
   expect(opened).toHaveLength(1);
+  // The copy starts first: browsers refuse it once the new tab has focus.
+  expect(
+    await page.evaluate(() => (window as unknown as { order: string[] }).order),
+  ).toEqual(["copy", "open"]);
   const url = new URL(opened[0]!);
   expect(url.origin + url.pathname).toBe("https://claude.ai/new");
   expect(url.searchParams.get("q")).toMatch(/^Explain what each question/);

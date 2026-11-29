@@ -57,14 +57,19 @@ export default function AskAiSheet({
       url: new URL(paper.url, window.location.origin).toString(),
     });
     const { url, prefilled } = askAiUrl(app, prompt);
-    // Opened first, while the tap still counts as one (pop-up blockers).
+    // The copy starts before the new tab takes focus (browsers refuse to copy
+    // from a page without it); the tab opens straight after, while the tap still
+    // counts as one for pop-up blockers.
+    const copying = (async () => {
+      try {
+        await navigator.clipboard.writeText(prompt);
+        return true;
+      } catch {
+        return false;
+      }
+    })();
     window.open(url, "_blank", "noopener");
-    let copied = true;
-    try {
-      await navigator.clipboard.writeText(prompt);
-    } catch {
-      copied = false;
-    }
+    const copied = await copying;
     trackEvent(`ask_ai_${app.id}`);
     setOpen(false);
     if (prefilled) toast.success(`Opened ${app.name} with your question`);

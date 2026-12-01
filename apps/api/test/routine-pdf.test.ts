@@ -219,11 +219,24 @@ describe("reading CSE's routine PDF", () => {
           room: "G1-026",
           teacher: "IK+",
         },
+        {
+          day: "SAT",
+          start: "08:30",
+          end: "10:00",
+          course: "CSE112",
+          section: "68_A",
+          room: "G1-027",
+          teacher: "SR*",
+        },
       ],
     });
     const { file, notes } = await readRoutineFile(pdf);
     expect(file).toMatchObject({ department: "CSE", version: "5.1" });
-    expect(file.classes.map((c) => c.teacher)).toEqual(["IK+", "MAK"]);
+    expect(file.classes.map((c) => c.teacher).sort()).toEqual([
+      "IK+",
+      "MAK",
+      "SR*",
+    ]);
     expect(notes).toEqual([]);
   });
 });

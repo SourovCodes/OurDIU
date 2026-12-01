@@ -2879,7 +2879,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?$"
+              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?\\+?$"
             },
             "minItems": 1,
             "maxItems": 500
@@ -5144,7 +5144,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?$"
+              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?\\+?$"
             },
             "required": true,
             "name": "initials",
@@ -5194,7 +5194,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?$"
+              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?\\+?$"
             },
             "required": true,
             "name": "initials",
@@ -6334,7 +6334,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?$"
+              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?\\+?$"
             },
             "required": true,
             "name": "initials",
@@ -6411,7 +6411,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?$"
+              "pattern": "^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\\d{1,2})?\\+?$"
             },
             "required": true,
             "name": "initials",

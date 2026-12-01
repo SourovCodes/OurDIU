@@ -4,6 +4,7 @@ import type {
   RoutineFile,
   RoutineSection,
   RoutineSectionList,
+  RoutineTeacherWeek,
 } from "@ourdiu/shared";
 import { PDFDocument } from "pdf-lib";
 import { env } from "cloudflare:test";
@@ -192,7 +193,7 @@ describe("reading CSE's routine PDF", () => {
     expect(notes).toEqual([]);
   });
 
-  it("knows v5's heading, and tidies marks off teachers' initials", async () => {
+  it("knows v5's heading, and keeps teachers' initials as printed", async () => {
     const pdf = await cseRoutinePdf({
       version: "5.1",
       publishedOn: "2026-11-08",
@@ -208,7 +209,7 @@ describe("reading CSE's routine PDF", () => {
           room: "KT-208",
           teacher: "MAK",
         },
-        // A mark left on the teacher's initials.
+        // Initials with a mark: kept as printed.
         {
           day: "SAT",
           start: "08:30",
@@ -222,10 +223,8 @@ describe("reading CSE's routine PDF", () => {
     });
     const { file, notes } = await readRoutineFile(pdf);
     expect(file).toMatchObject({ department: "CSE", version: "5.1" });
-    expect(file.classes.map((c) => c.teacher)).toEqual(["IK", "MAK"]);
-    expect(notes).toEqual([
-      "Saturday 8:30 am, G1-026: teacher “IK+” read as IK.",
-    ]);
+    expect(file.classes.map((c) => c.teacher)).toEqual(["IK+", "MAK"]);
+    expect(notes).toEqual([]);
   });
 });
 
@@ -353,6 +352,39 @@ describe("uploading a routine PDF", () => {
       await api("/api/v1/routine/cse/sections/65_A")
     ).json<RoutineSection>();
     expect(csWeek.classes[0]!.teacher?.name).toBe("A CSE Teacher");
+  });
+
+  it("keeps a teacher's initials as CSE prints them: IK+", async () => {
+    const cse = await uploadPdf(
+      await cseRoutinePdf({
+        version: "1.1",
+        slots: [{ start: "08:30", end: "10:00" }],
+        classes: [
+          {
+            day: "SAT",
+            start: "08:30",
+            end: "10:00",
+            course: "ACT327",
+            section: "67_F",
+            room: "G1-026",
+            teacher: "IK+",
+          },
+        ],
+      }),
+    );
+    expect(cse.status).toBe(201);
+    const { id } = await cse.json<AdminRoutineVersionDetail>();
+    expect(
+      (await adminCall("PUT", "/teachers/CSE/IK%2B", { name: "A Teacher" }))
+        .status,
+    ).toBe(200);
+    await adminCall("POST", `/versions/${id}/live`);
+
+    const res = await api("/api/v1/routine/cse/teachers/IK%2B");
+    expect(res.status).toBe(200);
+    const week = await res.json<RoutineTeacherWeek>();
+    expect(week.teacher).toMatchObject({ initials: "IK+", name: "A Teacher" });
+    expect(week.classes).toHaveLength(1);
   });
 
   it("deletes a version with its PDF, the live one too", async () => {

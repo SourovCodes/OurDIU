@@ -30,7 +30,11 @@ import type { RoutineImport } from "./types";
 // lab fills two cells in a row. Course titles and teachers' names aren't in it.
 // Retake sections ("RE_A(3C)") are left out: OurDIU shows batches' own sections.
 
-export const CSE_HEADING = "Class Routine for CSE Program";
+/** The heading on its first page: v5 and later name the programme in full. */
+export const CSE_HEADINGS = [
+  "Class Routine for CSE Program",
+  "Class Routine BSc. in Computer Science & Engineering",
+];
 
 const VERSION = /Version\s+V?(\d{1,3}(?:\.\d{1,3}){0,2})\b/;
 const EFFECTIVE = /Effective From:?\s+(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})/;

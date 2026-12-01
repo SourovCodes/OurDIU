@@ -191,6 +191,29 @@ describe("reading CSE's routine PDF", () => {
     expect(file.classes.filter((c) => c.day === "SAT")).toHaveLength(61);
     expect(notes).toEqual([]);
   });
+
+  it("knows v5's heading", async () => {
+    const pdf = await cseRoutinePdf({
+      version: "5.1",
+      publishedOn: "2026-11-08",
+      heading: "Class Routine BSc. in Computer Science & Engineering",
+      slots: [{ start: "08:30", end: "10:00" }],
+      classes: [
+        {
+          day: "SAT",
+          start: "08:30",
+          end: "10:00",
+          course: "PHY101",
+          section: "72_B",
+          room: "KT-208",
+          teacher: "MAK",
+        },
+      ],
+    });
+    const { file } = await readRoutineFile(pdf);
+    expect(file).toMatchObject({ department: "CSE", version: "5.1" });
+    expect(file.classes).toHaveLength(1);
+  });
 });
 
 // The tests share one database and run in order.

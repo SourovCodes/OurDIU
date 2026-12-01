@@ -82,6 +82,8 @@ export function savedSameEachTime(doc: PDFDocument) {
 export async function cseRoutinePdf(routine: {
   version: string;
   publishedOn?: string | null;
+  /** The heading on top: v4's by default, v5's names the programme in full. */
+  heading?: string;
   slots: Slot[];
   classes: Class[];
 }): Promise<Uint8Array> {
@@ -98,7 +100,7 @@ export async function cseRoutinePdf(routine: {
     }
   };
 
-  write("Class Routine for CSE Program", 535, y);
+  write(routine.heading ?? "Class Routine for CSE Program", 535, y);
   write(`Version V${routine.version}`, 571, (y -= 13));
   if (routine.publishedOn) {
     const [year, month, day] = routine.publishedOn.split("-");

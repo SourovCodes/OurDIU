@@ -1,4 +1,9 @@
-import type { RoutineClass, RoutineDay, RoutineSection } from "@ourdiu/shared";
+import type {
+  RoutineClass,
+  RoutineDay,
+  RoutineSection,
+  RoutineSectionList,
+} from "@ourdiu/shared";
 import type { TodayPlan } from "~/lib/routine";
 import {
   ROUTINE_DAY_NAMES,
@@ -7,11 +12,14 @@ import {
   routineClockTime,
   routineGroupLabel,
   routineMinutes,
+  routineTime,
   routineTimeRange,
 } from "@ourdiu/shared/constants";
 import {
   ArrowRight,
+  ChevronLeft,
   ChevronRight,
+  Coffee,
   Star,
   Mail,
   MapPin,
@@ -49,6 +57,7 @@ import {
   routineHref,
   samePick,
   saveRoutine,
+  sectionChoices,
   teacherHref,
   teacherName,
   type RoutineDepartmentSlug,
@@ -56,6 +65,7 @@ import {
   type RoutinePick,
   type SectionChoice,
   type ShownClass,
+  weekDays,
 } from "~/lib/routine";
 import { cn } from "~/lib/utils";
 
@@ -123,6 +133,22 @@ const Tag = ({
       "rounded-md px-1.5 py-0.5 text-[0.6875rem] font-bold tracking-wide uppercase",
       className,
     )}
+  >
+    {children}
+  </span>
+);
+
+/** A small fact in a week cell: a room, a teacher's initials, the sections. */
+const Chip = ({
+  title,
+  children,
+}: {
+  title?: string;
+  children: React.ReactNode;
+}) => (
+  <span
+    title={title}
+    className="max-w-full truncate rounded-md bg-background/70 px-1.5 py-0.5 text-[0.6875rem] font-semibold"
   >
     {children}
   </span>
@@ -390,7 +416,10 @@ export function MyRoutineButton({
   );
 }
 
-/** One class: course, time, room and teacher; "Now" and "Next" on today's. */
+/**
+ * One class: course, room and teacher (its time is beside it, in the day's time
+ * rail); "Now" and "Next" on today's.
+ */
 export function ClassCard({
   c,
   week,
@@ -406,51 +435,54 @@ export function ClassCard({
   /** Until it ends (now) or starts (next). */
   minutesLeft?: number;
 }) {
+  const wait =
+    minutesLeft === undefined
+      ? null
+      : state === "now"
+        ? `${minutesLeft} min left`
+        : state === "next"
+          ? `in ${formatWait(minutesLeft)}`
+          : null;
   return (
     <article
       className={cn(
-        "relative grid gap-1 rounded-2xl bg-surface px-4 py-3.5 transition-colors has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring has-[button:hover]:state-layer",
+        "relative grid min-w-0 gap-1.5 rounded-2xl bg-surface px-4 py-3.5 transition-colors has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring has-[button:hover]:state-layer sm:px-5",
         state === "now" &&
           "bg-primary-container text-primary-container-foreground",
         state === "over" && "opacity-55",
       )}
     >
-      <div
-        className={cn(
-          "flex flex-wrap items-center gap-2 text-sm text-muted-foreground tabular-nums",
-          state === "now" && "text-inherit",
-        )}
-      >
-        {state === "now" && (
-          <Tag className="bg-primary text-primary-foreground">Now</Tag>
-        )}
-        {state === "next" && (
-          <Tag className="bg-surface-highest text-foreground">Next</Tag>
-        )}
-        {state === "over" && (
-          <Tag className="bg-surface-highest text-muted-foreground">Over</Tag>
-        )}
-        <span className={cn(state === "now" && "opacity-85")}>
-          {routineTimeRange(c.start, c.end)}
-          {minutesLeft !== undefined &&
-            (state === "now"
-              ? ` · ${minutesLeft} min left`
-              : state === "next"
-                ? ` · in ${formatWait(minutesLeft)}`
-                : "")}
-        </span>
-        {isLab(c) && <LabTag section={section} group={c.labGroup} />}
-        <ChevronRight className="ml-auto size-4 opacity-60" aria-hidden />
-      </div>
-      <h3 className="text-base leading-snug font-bold">
+      {(state || isLab(c)) && (
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold tabular-nums">
+          {state === "now" && (
+            <Tag className="bg-primary text-primary-foreground">Now</Tag>
+          )}
+          {state === "next" && (
+            <Tag className="bg-surface-highest text-foreground">Next</Tag>
+          )}
+          {state === "over" && (
+            <Tag className="bg-surface-highest text-muted-foreground">Over</Tag>
+          )}
+          {wait && <span>{wait}</span>}
+          {isLab(c) && <LabTag section={section} group={c.labGroup} />}
+        </div>
+      )}
+      <h3 className="flex items-start gap-2 text-base leading-snug font-bold sm:text-lg">
         <ClassDialog c={c} week={week} section={section}>
           <button
             type="button"
-            className="text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none"
+            className="min-w-0 text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none"
           >
             {c.course.title ?? c.course.code}
+            <span className="sr-only">
+              , {routineTimeRange(c.start, c.end)}
+            </span>
           </button>
         </ClassDialog>
+        <ChevronRight
+          className="mt-0.5 ml-auto size-4 shrink-0 opacity-60"
+          aria-hidden
+        />
       </h3>
       <Place
         c={c}
@@ -460,7 +492,14 @@ export function ClassCard({
   );
 }
 
-/** A day's classes as cards, with "Now" and "Next" when the day is today. */
+/** "1 h 30 min" for a break between classes. */
+const breakLength = (minutes: number) =>
+  minutes < 60 ? `${minutes} min` : formatWait(minutes);
+
+/**
+ * A day's classes down a time rail (each class's start and end beside its card),
+ * with the breaks between them; "Now" and "Next" when the day is today.
+ */
 export function DayClasses({
   classes,
   week,
@@ -478,9 +517,19 @@ export function DayClasses({
   const nextIndex = now
     ? classes.findIndex((c) => classState(c, now) === "later")
     : -1;
+  // The break before each class: from the latest end so far to its start.
+  // Classes at the same time (both lab groups, a retake's courses) leave none.
+  const breakFrom = classes.map((_, i) =>
+    i === 0
+      ? -1
+      : Math.max(...classes.slice(0, i).map((c) => routineMinutes(c.end))),
+  );
   return (
-    <div className={cn("grid gap-2", className)}>
-      {classes.map((c, i) => {
+    <ol className={cn("grid gap-2", className)}>
+      {classes.flatMap((c, i) => {
+        const start = routineMinutes(c.start);
+        const from = breakFrom[i]!;
+        const gap = from < 0 ? 0 : start - from;
         const s = now ? classState(c, now) : null;
         const state =
           s === "now"
@@ -494,20 +543,52 @@ export function DayClasses({
           now && state === "now"
             ? routineMinutes(c.end) - now.minutes
             : now && state === "next"
-              ? routineMinutes(c.start) - now.minutes
+              ? start - now.minutes
               : undefined;
-        return (
-          <ClassCard
-            key={`${c.day}-${c.start}-${c.course.code}-${c.labGroup}`}
-            c={c}
-            week={week}
-            section={section}
-            state={state}
-            minutesLeft={minutesLeft}
-          />
-        );
+        const key = `${c.day}-${c.start}-${c.course.code}-${c.labGroup}-${c.room}`;
+        return [
+          gap > 0 && (
+            <li
+              key={`${key}-break`}
+              className="grid grid-cols-[3.75rem_minmax(0,1fr)] gap-2.5 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-3"
+            >
+              <p className="col-start-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-dashed border-input px-4 py-2.5 text-sm text-muted-foreground tabular-nums sm:px-5">
+                <Coffee className="size-4 shrink-0" aria-hidden />
+                <span>
+                  Break,{" "}
+                  {routineTimeRange(routineTime(from), routineTime(start))}
+                </span>
+                <span className="ml-auto font-semibold">
+                  {breakLength(gap)}
+                </span>
+              </p>
+            </li>
+          ),
+          <li
+            key={key}
+            className="grid grid-cols-[3.75rem_minmax(0,1fr)] gap-2.5 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-3"
+          >
+            <p
+              aria-hidden
+              className="flex flex-col items-end py-3.5 text-right text-xs tabular-nums sm:text-[0.8125rem]"
+            >
+              <span className="font-bold">{routineClockTime(c.start)}</span>
+              <span className="my-1.5 w-0.5 flex-1 rounded-full bg-surface-highest" />
+              <span className="text-muted-foreground">
+                {routineClockTime(c.end)}
+              </span>
+            </p>
+            <ClassCard
+              c={c}
+              week={week}
+              section={section}
+              state={state}
+              minutesLeft={minutesLeft}
+            />
+          </li>,
+        ];
       })}
-    </div>
+    </ol>
   );
 }
 
@@ -781,30 +862,37 @@ export function WeekGrid({
                                 "ring-2 ring-primary ring-offset-2 ring-offset-surface",
                             )}
                           >
-                            <b className="text-[0.8125rem]">
-                              {c.course.code}
-                              {c.labGroup ? ` · ${c.labGroup}` : ""}
-                            </b>
+                            <span className="flex items-center justify-between gap-1.5">
+                              <b className="truncate text-[0.8125rem]">
+                                {c.course.code}
+                                {c.labGroup ? ` · ${c.labGroup}` : ""}
+                              </b>
+                              {on && (
+                                <Tag className="shrink-0 bg-primary px-1.5 py-0 text-[0.625rem] text-primary-foreground">
+                                  Now
+                                </Tag>
+                              )}
+                            </span>
                             {c.course.title && (
-                              <span className="line-clamp-2 leading-snug font-medium">
+                              <span className="line-clamp-2 leading-snug opacity-80">
                                 {c.course.title}
                               </span>
                             )}
-                            <span className="mt-0.5 opacity-80">{c.room}</span>
-                            {c.teacher && (
-                              <span
-                                className="truncate opacity-80"
-                                title={c.teacher.name ?? undefined}
-                              >
-                                {teacherName(c.teacher)}
-                              </span>
-                            )}
-                            {c.sections && (
-                              <span className="font-semibold">
-                                {attendingLabel(c.sections)}
-                              </span>
-                            )}
-                            {on && <span className="sr-only">(now)</span>}
+                            <span className="mt-1 flex flex-wrap gap-1">
+                              <Chip>
+                                <span className="sr-only">Room </span>
+                                {c.room}
+                              </Chip>
+                              {c.teacher && (
+                                <Chip title={c.teacher.name ?? undefined}>
+                                  <span className="sr-only">Teacher </span>
+                                  {c.teacher.initials}
+                                </Chip>
+                              )}
+                              {c.sections && (
+                                <Chip>{attendingLabel(c.sections)}</Chip>
+                              )}
+                            </span>
                           </button>
                         </ClassDialog>
                       </div>
@@ -900,15 +988,508 @@ export function DayTabs({
             now={day === today ? now : null}
           />
         ) : (
-          <p className="rounded-2xl bg-surface px-4 py-10 text-center text-muted-foreground">
-            <span className="block font-bold text-foreground">
-              No classes on {dayName(day)}
-            </span>
-            Enjoy the day off.
-          </p>
+          <NoClasses day={day} classes={classes} />
         )}
       </div>
     </div>
+  );
+}
+
+/** A day off, and the first class after it. */
+function NoClasses({
+  day,
+  classes,
+}: {
+  day: RoutineDay;
+  classes: ShownClass[];
+}) {
+  // The first class after the end of that day.
+  const after = nextClass(classes, { day, minutes: 24 * 60 });
+  return (
+    <p className="grid gap-1 rounded-3xl bg-surface px-5 py-6 text-muted-foreground sm:px-6">
+      <span className="text-lg font-bold text-foreground">
+        No classes on {dayName(day)}.
+      </span>
+      {after ? (
+        <span className="tabular-nums">
+          Next: {dayName(after.c.day)}, {routineClockTime(after.c.start)},{" "}
+          {after.c.course.title ?? after.c.course.code}
+        </span>
+      ) : (
+        "Enjoy the day off."
+      )}
+    </p>
+  );
+}
+
+/**
+ * The week on a phone: each day's classes as short rows (time, course, room,
+ * teacher), a tap from the class in full.
+ */
+export function WeekList({
+  classes,
+  section,
+  days,
+  dates,
+  today,
+  now,
+}: {
+  classes: ShownClass[];
+  section: string;
+  days: RoutineDay[];
+  dates: Record<RoutineDay, number> | null;
+  today: RoutineDay | null;
+  now: Now | null;
+}) {
+  return (
+    <ol
+      aria-label="The week"
+      className="overflow-hidden rounded-3xl bg-surface"
+    >
+      {days.map((day) => {
+        const isToday = day === today;
+        const onDay = classes.filter((c) => c.day === day);
+        return (
+          <li
+            key={day}
+            className={cn(
+              "grid grid-cols-[2.75rem_minmax(0,1fr)] gap-2 border-t border-surface-highest p-2 pl-3 first:border-t-0",
+              isToday && "bg-primary-container/40",
+            )}
+          >
+            <p className="grid content-start pt-1.5 text-sm leading-tight">
+              {isToday && (
+                <span className="text-[0.625rem] font-bold tracking-wide text-primary uppercase">
+                  Today
+                </span>
+              )}
+              <span className="font-bold">{dayName(day).slice(0, 3)}</span>
+              {dates && (
+                <span
+                  className="text-xs text-muted-foreground tabular-nums"
+                  suppressHydrationWarning
+                >
+                  {dates[day]}
+                </span>
+              )}
+            </p>
+            {onDay.length === 0 ? (
+              <p className="py-2 text-sm text-muted-foreground">No classes</p>
+            ) : (
+              <ul className="grid gap-1">
+                {onDay.map((c) => {
+                  const on = now !== null && classState(c, now) === "now";
+                  return (
+                    <li
+                      key={`${c.start}-${c.course.code}-${c.labGroup}-${c.room}`}
+                    >
+                      <ClassDialog c={c} week={classes} section={section}>
+                        <button
+                          type="button"
+                          className={cn(
+                            "grid w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border-2 border-transparent px-2.5 py-2 text-left text-sm transition-colors hover:state-layer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                            isLab(c)
+                              ? "bg-exam-lab text-exam-lab-foreground"
+                              : "bg-surface-highest",
+                            on && "border-primary",
+                          )}
+                        >
+                          <span className="font-semibold tabular-nums opacity-80">
+                            {routineClockTime(c.start).replace(/ [ap]m$/, "")}
+                          </span>
+                          <span className="grid min-w-0 leading-tight">
+                            <b className="truncate">
+                              {c.course.code}
+                              {c.labGroup ? ` · ${c.labGroup}` : ""}
+                            </b>
+                            <span className="truncate text-xs opacity-80">
+                              {c.sections?.length
+                                ? `${attendingLabel(c.sections)} · ${c.room}`
+                                : c.room}
+                              {on && " · now"}
+                            </span>
+                            <span className="sr-only">
+                              {c.course.title},{" "}
+                              {routineTimeRange(c.start, c.end)}
+                            </span>
+                          </span>
+                          {c.teacher && (
+                            <span
+                              className="text-xs font-semibold opacity-80"
+                              title={c.teacher.name ?? undefined}
+                            >
+                              {c.teacher.initials}
+                            </span>
+                          )}
+                        </button>
+                      </ClassDialog>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Each media query's subscription, made once so React doesn't redo it every render. */
+const mediaSubscriptions = new Map<
+  string,
+  (onChange: () => void) => () => void
+>();
+function subscribeToMedia(query: string) {
+  let subscribe = mediaSubscriptions.get(query);
+  if (!subscribe) {
+    subscribe = (onChange) => {
+      const mql = window.matchMedia(query);
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    };
+    mediaSubscriptions.set(query, subscribe);
+  }
+  return subscribe;
+}
+
+/** Whether the screen is at least `minWidth` wide; null while rendering on the server. */
+function useWideScreen(minWidth: string) {
+  const query = `(min-width: ${minWidth})`;
+  return useSyncExternalStore(
+    subscribeToMedia(query),
+    () => window.matchMedia(query).matches,
+    () => null,
+  );
+}
+
+const VIEW_ON = "bg-background text-foreground shadow-sm";
+
+/**
+ * A section's or teacher's week, a day at a time (Day: the day's classes down a
+ * time rail) or whole (Week: the grid on wide screens, a list on phones). It
+ * opens on the week where the grid fits and on the day elsewhere; until the
+ * page is in the browser, CSS picks.
+ */
+export function RoutineWeek({
+  classes,
+  section,
+  slots,
+  dates,
+  today,
+  now,
+  label = "The week",
+  dayKey,
+}: {
+  classes: ShownClass[];
+  section: string;
+  slots: { start: string; end: string }[];
+  dates: Record<RoutineDay, number> | null;
+  /** Today, if it's a day of this routine's week. */
+  today: RoutineDay | null;
+  now: Now | null;
+  label?: string;
+  /**
+   * Which week it is (a section or lab group, a teacher): a new one opens on its
+   * own day again, while Day or Week stays as picked.
+   */
+  dayKey?: string;
+}) {
+  const days = weekDays(classes);
+  // A routine with many slots (EEE's nine hours) needs a wider screen for its grid.
+  const wide = slots.length > 6;
+  const wideScreen = useWideScreen(wide ? "80rem" : "48rem");
+  const [picked, setPicked] = useState<"day" | "week" | null>(null);
+  const view =
+    picked ?? (wideScreen === null ? null : wideScreen ? "week" : "day");
+  // Until a view is known: the week where its grid fits, else the day.
+  const shownWhen = (v: "day" | "week") =>
+    view === null
+      ? v === "week"
+        ? wide
+          ? "max-xl:hidden"
+          : "max-md:hidden"
+        : wide
+          ? "xl:hidden"
+          : "md:hidden"
+      : view === v
+        ? ""
+        : "hidden";
+  const onWhen = (v: "day" | "week") =>
+    view === null
+      ? v === "week"
+        ? wide
+          ? "xl:bg-background xl:text-foreground xl:shadow-sm"
+          : "md:bg-background md:text-foreground md:shadow-sm"
+        : wide
+          ? "max-xl:bg-background max-xl:text-foreground max-xl:shadow-sm"
+          : "max-md:bg-background max-md:text-foreground max-md:shadow-sm"
+      : view === v
+        ? VIEW_ON
+        : "";
+  return (
+    <section aria-label={label} className="grid gap-4">
+      <div
+        role="group"
+        aria-label="Show"
+        className="flex w-full rounded-full bg-surface p-1 sm:w-fit"
+      >
+        {(["day", "week"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === null ? undefined : view === v}
+            onClick={() => setPicked(v)}
+            className={cn(
+              "h-10 flex-1 rounded-full px-6 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:flex-none",
+              onWhen(v),
+            )}
+          >
+            {v === "day" ? "Day" : "Week"}
+          </button>
+        ))}
+      </div>
+      {/* Once the view is known, only its panel; before, CSS picks between both. */}
+      {view !== "week" && (
+        <div className={cn("max-w-3xl", shownWhen("day"))}>
+          <DayTabs
+            key={dayKey}
+            classes={classes}
+            days={days}
+            dates={dates}
+            section={section}
+            today={today}
+            now={now}
+          />
+        </div>
+      )}
+      {view !== "day" && (
+        <div className={shownWhen("week")}>
+          {wideScreen !== false && (
+            <div className={wide ? "max-xl:hidden" : "max-md:hidden"}>
+              <WeekGrid
+                classes={classes}
+                section={section}
+                slots={slots}
+                days={days}
+                today={today}
+                now={now}
+              />
+            </div>
+          )}
+          {wideScreen !== true && (
+            <div className={wide ? "xl:hidden" : "md:hidden"}>
+              <WeekList
+                classes={classes}
+                section={section}
+                days={days}
+                dates={dates}
+                today={today}
+                now={now}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The teachers of a section's classes, each with the courses they teach it. */
+function sectionTeachers(classes: ShownClass[], section: string) {
+  const byInitials = new Map<
+    string,
+    {
+      teacher: NonNullable<RoutineClass["teacher"]>;
+      courses: Map<
+        string,
+        { code: string; title: string | null; groups: Set<string | null> }
+      >;
+    }
+  >();
+  for (const c of classes) {
+    if (!c.teacher) continue;
+    const entry = byInitials.get(c.teacher.initials) ?? {
+      teacher: c.teacher,
+      courses: new Map(),
+    };
+    byInitials.set(c.teacher.initials, entry);
+    const course = entry.courses.get(c.course.code) ?? {
+      code: c.course.code,
+      title: c.course.title,
+      groups: new Set(),
+    };
+    entry.courses.set(c.course.code, course);
+    course.groups.add(c.labGroup);
+  }
+  return [...byInitials.values()].map(({ teacher, courses }) => ({
+    teacher,
+    courses: [...courses.values()].map((course) => {
+      const [only] = course.groups;
+      return {
+        code: course.code,
+        title: course.title,
+        // Only one lab group's labs: "67_B1 lab".
+        group:
+          course.groups.size === 1 && only
+            ? routineGroupLabel(section, only)
+            : null,
+      };
+    }),
+  }));
+}
+
+/**
+ * A section's teachers as chips: each opens who they are, what they teach the
+ * section and how to reach them.
+ */
+export function TeacherChips({
+  classes,
+  section,
+}: {
+  classes: ShownClass[];
+  section: string;
+}) {
+  const department = useContext(LinksTo);
+  const teachers = sectionTeachers(classes, section);
+  if (teachers.length === 0) return null;
+  return (
+    <section aria-label="Teachers">
+      <ul className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {teachers.map(({ teacher: t, courses }) => (
+          <li key={t.initials} className="shrink-0">
+            <Dialog>
+              <DialogTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    "flex h-12 items-center gap-2.5 rounded-full border border-input py-1 pr-4 text-left transition-colors hover:state-layer",
+                    t.name ? "pl-1" : "pl-4",
+                  )}
+                >
+                  {/* Initials beside a name; alone, they're the name. */}
+                  {t.name && (
+                    <span
+                      aria-hidden
+                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground"
+                    >
+                      {t.initials.slice(0, 5)}
+                    </span>
+                  )}
+                  <span className="grid leading-tight">
+                    <span className="max-w-56 truncate text-sm font-semibold">
+                      {teacherName(t)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {courses.map((c) => c.code).join(", ")}
+                    </span>
+                  </span>
+                </button>
+              </DialogTrigger>
+              <DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto">
+                <DialogHeader className="gap-2 pr-8 text-left">
+                  <DialogTitle className="font-expressive text-3xl leading-tight text-balance">
+                    {teacherName(t)}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {t.name ? `${t.initials} · ` : ""}teaches {section}
+                  </DialogDescription>
+                </DialogHeader>
+                <ul className="grid gap-1.5">
+                  {courses.map((c) => (
+                    <li
+                      key={c.code}
+                      className="grid rounded-2xl bg-surface px-4 py-3"
+                    >
+                      <span className="font-semibold">{c.title ?? c.code}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {[c.title ? c.code : null, c.group && `${c.group} lab`]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="grid gap-2 text-sm">
+                  <TeacherContact t={t} className="gap-x-4 gap-y-2 text-sm" />
+                  {!t.room && !t.email && !t.phone && (
+                    <p className="text-muted-foreground">
+                      No contact details yet.
+                    </p>
+                  )}
+                </div>
+                {department && (
+                  <Link
+                    to={teacherHref({ department, teacher: t.initials })}
+                    className={buttonVariants({ variant: "secondary" })}
+                  >
+                    {teacherName(t)}’s routine
+                    <ArrowRight aria-hidden />
+                  </Link>
+                )}
+              </DialogContent>
+            </Dialog>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The search for another section, on a section's page: its suggestions load when
+ * it's first used (the department's sections, from `/routine/<dept>/section-index`).
+ * If they can't load, Enter still opens what was typed.
+ */
+export function AnotherSection({
+  department,
+}: {
+  department: RoutineDepartmentSlug;
+}) {
+  const [list, setList] = useState<
+    | { status: "idle" | "loading" | "failed" }
+    | { status: "loaded"; choices: SectionChoice[] }
+  >({ status: "idle" });
+  async function load() {
+    setList({ status: "loading" });
+    try {
+      const res = await fetch(`/routine/${department}/section-index`);
+      const body = res.ok
+        ? ((await res.json()) as {
+            sections: RoutineSectionList["sections"] | null;
+          })
+        : null;
+      setList(
+        body?.sections
+          ? { status: "loaded", choices: sectionChoices(body.sections) }
+          : { status: "failed" },
+      );
+    } catch {
+      // Offline, say: the search opens what was typed.
+      setList({ status: "failed" });
+    }
+  }
+  return (
+    <SectionSearch
+      department={department}
+      choices={list.status === "loaded" ? list.choices : null}
+      unavailable={list.status === "failed"}
+      size="sm"
+      onFocus={() => {
+        // Once, or again after a failure.
+        if (list.status === "idle" || list.status === "failed") void load();
+      }}
+      lead={
+        <Link
+          to={`/routine/${department}`}
+          aria-label={`Every ${department.toUpperCase()} section`}
+          className="flex h-9 shrink-0 items-center gap-0.5 rounded-full bg-background pr-3 pl-2 text-sm font-semibold transition-colors hover:state-layer"
+        >
+          <ChevronLeft className="size-4" aria-hidden />
+          {department.toUpperCase()}
+        </Link>
+      }
+    />
   );
 }
 
@@ -922,25 +1503,40 @@ export function SectionSearch({
   choices,
   autoFocus,
   size = "default",
+  lead,
+  onFocus,
+  unavailable,
 }: {
   department: RoutineDepartmentSlug;
-  choices: SectionChoice[];
+  /** The sections to suggest; null while they load. */
+  choices: SectionChoice[] | null;
   autoFocus?: boolean;
-  /** "lg": the home's search, with a Search button, like the question bank's. */
-  size?: "default" | "lg";
+  /**
+   * "lg": the home's search, with a Search button, like the question bank's;
+   * "sm": a section page's search for another section.
+   */
+  size?: "default" | "lg" | "sm";
+  /** Before the box, inside its pill: a section page's way back to the list. */
+  lead?: React.ReactNode;
+  onFocus?: () => void;
+  /** The sections couldn't load: Enter opens what was typed. */
+  unavailable?: boolean;
 }) {
   const navigate = useNavigate();
   const id = useId();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const matches = matchSections(choices, query).map((c) => ({
+  const matches = matchSections(choices ?? [], query).map((c) => ({
     key: c.label,
     href: routineHref({ department, section: c.section, group: c.group }),
     label: c.label,
     note: c.group ? `Lab group ${c.group} of ${c.section}` : null,
   }));
   const example = ROUTINE_SECTION_EXAMPLES[department];
-  const hint = `Your section, e.g. ${example.section} or ${example.group}`;
+  const hint =
+    size === "sm"
+      ? `Another section, e.g. ${example.section}`
+      : `Your section, e.g. ${example.section} or ${example.group}`;
 
   return (
     <form
@@ -948,7 +1544,14 @@ export function SectionSearch({
       className="relative"
       onSubmit={(event) => {
         event.preventDefault();
-        const section = exactSection(choices, query);
+        const typed = query.trim();
+        if (!typed) return;
+        // Before the suggestions load, the section page finds what was typed.
+        if (!choices) {
+          navigate(`/routine/${department}/${encodeURIComponent(typed)}`);
+          return;
+        }
+        const section = exactSection(choices, typed);
         const href = section
           ? routineHref({ department, ...section })
           : (matches[active] ?? matches[0])?.href;
@@ -961,10 +1564,19 @@ export function SectionSearch({
       <div
         className={cn(
           "flex items-center gap-3 rounded-full bg-surface pl-5 focus-within:ring-[3px] focus-within:ring-ring/50",
-          size === "lg" ? "h-16 pr-2 pl-6" : "h-14 pr-5",
+          size === "lg" && "h-16 pr-2 pl-6",
+          size === "default" && "h-14 pr-5",
+          size === "sm" && "h-12 gap-2 pr-4 pl-1.5",
         )}
       >
-        <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        {lead}
+        <Search
+          className={cn(
+            "shrink-0 text-muted-foreground",
+            size === "sm" ? "size-4" : "size-5",
+          )}
+          aria-hidden
+        />
         <input
           id={`${id}-input`}
           type="search"
@@ -977,7 +1589,9 @@ export function SectionSearch({
           autoCapitalize="characters"
           spellCheck={false}
           autoFocus={autoFocus}
-          placeholder={hint}
+          onFocus={onFocus}
+          // On a section page the label gives the example: a phone cuts it.
+          placeholder={size === "sm" ? "Another section" : hint}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -994,7 +1608,10 @@ export function SectionSearch({
               setQuery("");
             }
           }}
-          className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-lg"
+          className={cn(
+            "h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground",
+            size !== "sm" && "sm:text-lg",
+          )}
         />
         {size === "lg" && (
           <button
@@ -1012,7 +1629,13 @@ export function SectionSearch({
           aria-label="Sections"
           className="absolute inset-x-0 top-full z-20 mt-2 grid max-h-80 overflow-y-auto rounded-3xl bg-popover p-1.5 text-left shadow-lg"
         >
-          {matches.length === 0 ? (
+          {!choices ? (
+            <li className="px-4 py-3 text-sm text-muted-foreground">
+              {unavailable
+                ? `Couldn’t load the sections. Press Enter to open ${query.trim()}.`
+                : "Finding sections…"}
+            </li>
+          ) : matches.length === 0 ? (
             <li className="px-4 py-3 text-sm text-muted-foreground">
               No section matches “{query}”. Sections look like {example.section}
               ; lab groups like {example.group}.
@@ -1049,12 +1672,14 @@ export function SectionSearch({
 /** How to reach a teacher, where it's known: the room where they sit, email, phone. */
 export function TeacherContact({
   t,
+  className,
 }: {
   t: NonNullable<RoutineClass["teacher"]>;
+  className?: string;
 }) {
   if (!t.room && !t.email && !t.phone) return null;
   return (
-    <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+    <span className={cn("flex flex-wrap gap-x-3 gap-y-1 text-xs", className)}>
       {t.room && (
         <span className="inline-flex items-center gap-1 text-muted-foreground">
           <MapPin className="size-3.5" aria-hidden />
@@ -1080,102 +1705,6 @@ export function TeacherContact({
         </a>
       )}
     </span>
-  );
-}
-
-/**
- * A section's courses, each with its teachers and how to reach them, and which lab
- * group a teacher has when they teach only one group's labs.
- */
-export function CourseList({
-  classes,
-  section,
-}: {
-  classes: RoutineClass[];
-  section: string;
-}) {
-  const department = useContext(LinksTo);
-  const courses = [
-    ...new Map(classes.map((c) => [c.course.code, c.course])).values(),
-  ].map((course) => {
-    const of = classes.filter((c) => c.course.code === course.code);
-    const teachers = [
-      ...new Map(
-        of.flatMap((c) =>
-          c.teacher ? [[c.teacher.initials, c.teacher] as const] : [],
-        ),
-      ).values(),
-    ].map((t) => {
-      const groups = new Set(
-        of
-          .filter((c) => c.teacher?.initials === t.initials)
-          .map((c) => c.labGroup),
-      );
-      const [only] = groups;
-      return { ...t, group: groups.size === 1 && only ? only : null };
-    });
-    return { ...course, teachers };
-  });
-  return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {courses.map((c) => (
-        <li
-          key={c.code}
-          className="grid content-start gap-3 rounded-2xl bg-surface px-4 py-4"
-        >
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0">
-              <span className="block leading-snug font-semibold">
-                {c.title ?? c.code}
-              </span>
-              {c.title && (
-                <span className="block text-xs text-muted-foreground">
-                  {c.code}
-                </span>
-              )}
-            </span>
-          </div>
-          {c.teachers.length > 0 && (
-            <ul className="grid gap-2">
-              {c.teachers.map((t) => (
-                <li key={t.initials} className="grid gap-1 text-sm">
-                  <span className="flex flex-wrap items-baseline gap-x-1.5">
-                    <UserRound
-                      className="size-3.5 self-center text-muted-foreground"
-                      aria-hidden
-                    />
-                    {department ? (
-                      <Link
-                        to={teacherHref({ department, teacher: t.initials })}
-                        className="font-medium underline-offset-4 hover:text-primary hover:underline"
-                      >
-                        {teacherName(t)}
-                      </Link>
-                    ) : (
-                      <span className="font-medium">{teacherName(t)}</span>
-                    )}
-                    <span className="text-muted-foreground">
-                      {[
-                        t.name ? t.initials : null,
-                        t.group
-                          ? `${routineGroupLabel(section, t.group)} lab`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .map((part) => `· ${part}`)
-                        .join(" ")}
-                    </span>
-                  </span>
-                  <span className="pl-5">
-                    <TeacherContact t={t} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }
 

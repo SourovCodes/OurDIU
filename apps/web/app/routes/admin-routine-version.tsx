@@ -33,7 +33,7 @@ import {
   versionPdfHref,
 } from "~/components/admin/routine";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
-import { DayTabs, WeekGrid } from "~/components/routine";
+import { RoutineWeek } from "~/components/routine";
 import { Button } from "~/components/ui/button";
 import {
   Select,
@@ -55,12 +55,7 @@ import {
 import { adminGetJson } from "~/lib/admin.server";
 import { formatDate } from "~/lib/dates";
 import { formatNumber } from "~/lib/format";
-import {
-  departmentSlug,
-  routineHref,
-  sectionGroups,
-  weekDays,
-} from "~/lib/routine";
+import { departmentSlug, routineHref, sectionGroups } from "~/lib/routine";
 import { routineAdminAction } from "~/lib/routine-admin.server";
 import type { Route } from "./+types/admin-routine-version";
 
@@ -293,32 +288,17 @@ function Preview({
           )}
         </div>
       </div>
-      {/* As on the students' page: the grid on wide screens, a day at a time on phones. */}
-      <div
-        // A routine with many slots (EEE's nine hours) needs a wide screen for its
-        // grid; narrower ones show a day at a time.
-        className={preview.slots.length > 6 ? "max-xl:hidden" : "max-md:hidden"}
-      >
-        <WeekGrid
-          classes={preview.classes}
-          section={preview.section}
-          slots={preview.slots}
-          days={weekDays(preview.classes)}
-          today={null}
-          now={null}
-        />
-      </div>
-      <div className={preview.slots.length > 6 ? "xl:hidden" : "md:hidden"}>
-        <DayTabs
-          key={preview.section}
-          classes={preview.classes}
-          days={weekDays(preview.classes)}
-          dates={null}
-          section={preview.section}
-          today={null}
-          now={null}
-        />
-      </div>
+      {/* As on the students' page: a day at a time, or the week. */}
+      <RoutineWeek
+        dayKey={preview.section}
+        classes={preview.classes}
+        section={preview.section}
+        slots={preview.slots}
+        dates={null}
+        today={null}
+        now={null}
+        label={`${preview.section}’s week`}
+      />
     </section>
   );
 }

@@ -8,13 +8,12 @@ import { data, Link, redirect } from "react-router";
 import { EmptyState } from "~/components/empty-state";
 import { Breadcrumbs } from "~/components/page-header";
 import {
-  DayTabs,
   MyRoutineButton,
   RoutineLinks,
+  RoutineWeek,
   TeacherContact,
   TeacherCourseList,
   useDhakaNow,
-  WeekGrid,
 } from "~/components/routine";
 import { ShareButton } from "~/components/share-button";
 import { buttonVariants } from "~/components/ui/button";
@@ -168,14 +167,12 @@ export default function RoutineTeacherPage({
   const { week, pick, saved, serverDay, dates } = loaderData;
   const { teacher, version } = week;
   const classes = week.classes.map(teacherClass);
-  const days = weekDays(classes);
   const today = now?.day ?? serverDay;
   const name = teacherName(teacher);
-  const wide = week.slots.length > 6;
 
   return (
     <RoutineLinks value={pick.department}>
-      <div className="space-y-12">
+      <div className="space-y-8">
         <div className="min-w-0 space-y-6">
           <Breadcrumbs
             crumbs={[
@@ -186,75 +183,60 @@ export default function RoutineTeacherPage({
               { label: name },
             ]}
           />
-          <div className="space-y-3">
-            <h1
-              className={
-                teacher.name
-                  ? "font-expressive text-4xl text-balance break-words sm:text-5xl"
-                  : "font-display-xl text-6xl break-words sm:text-7xl"
-              }
-            >
-              {name}
-            </h1>
-            <p className="text-muted-foreground">
-              {[
-                teacher.name ? teacher.initials : null,
-                `${version.department} teacher`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <div className="text-sm">
-              <TeacherContact t={teacher} />
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <div className="min-w-0 space-y-2">
+              <h1
+                className={
+                  teacher.name
+                    ? "font-expressive text-4xl text-balance break-words sm:text-5xl"
+                    : "font-display-xl text-5xl break-words sm:text-6xl"
+                }
+              >
+                {name}
+              </h1>
+              <p className="text-muted-foreground">
+                {[
+                  teacher.name ? teacher.initials : null,
+                  `${version.department} teacher`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <div className="text-sm">
+                <TeacherContact t={teacher} />
+              </div>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <MyRoutineButton
-              key={pick.teacher}
-              pick={pick}
-              saved={saved}
-              words={["Make it my routine", "My routine"]}
-            />
-            <a
-              href={teacherPdfHref(pick)}
-              download
-              aria-label="Download PDF"
-              className={buttonVariants()}
-            >
-              <Download aria-hidden />
-              <span className="sm:hidden">PDF</span>
-              <span className="max-sm:hidden">Download PDF</span>
-            </a>
-            <ShareButton title={`${name}’s class routine`} />
+            <div className="flex flex-wrap items-center gap-2">
+              <MyRoutineButton
+                key={pick.teacher}
+                pick={pick}
+                saved={saved}
+                words={["Make it my routine", "My routine"]}
+              />
+              <a
+                href={teacherPdfHref(pick)}
+                download
+                aria-label="Download PDF"
+                className={buttonVariants()}
+              >
+                <Download aria-hidden />
+                <span className="sm:hidden">PDF</span>
+                <span className="max-sm:hidden">Download PDF</span>
+              </a>
+              <ShareButton title={`${name}’s class routine`} />
+            </div>
           </div>
         </div>
 
-        <section aria-labelledby="week" className="space-y-4">
-          <h2 id="week" className="font-expressive text-3xl">
-            The week
-          </h2>
-          <div className={wide ? "max-xl:hidden" : "max-md:hidden"}>
-            <WeekGrid
-              classes={classes}
-              section=""
-              slots={week.slots}
-              days={days}
-              today={days.includes(today) ? today : null}
-              now={now}
-            />
-          </div>
-          <div className={wide ? "xl:hidden" : "md:hidden"}>
-            <DayTabs
-              key={pick.teacher}
-              classes={classes}
-              days={days}
-              dates={dates}
-              section=""
-              today={days.includes(today) ? today : null}
-              now={now}
-            />
-          </div>
-        </section>
+        <RoutineWeek
+          dayKey={pick.teacher}
+          classes={classes}
+          section=""
+          slots={week.slots}
+          dates={dates}
+          today={weekDays(classes).includes(today) ? today : null}
+          now={now}
+        />
 
         <section aria-labelledby="courses" className="space-y-4">
           <h2 id="courses" className="font-expressive text-3xl">

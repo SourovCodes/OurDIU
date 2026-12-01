@@ -872,7 +872,7 @@ class _RoutineSectionScreenState extends ConsumerState<RoutineSectionScreen> {
   }
 }
 
-/// A section's name, lab groups, week and courses with their teachers.
+/// A section's name, lab groups, teachers and week.
 class _SectionBody extends StatelessWidget {
   const _SectionBody({
     required this.routine,
@@ -917,19 +917,19 @@ class _SectionBody extends StatelessWidget {
             ),
         ],
         if (!isRegularSection(routine.section)) const _RetakeNote(),
-        RoutineWeek(
-          key: ValueKey(group),
+        TeacherChips(
           classes: classes,
           section: routine.section,
           department: department,
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Courses and teachers',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+        const SizedBox(height: 4),
+        RoutineWeek(
+          dayKey: group ?? '',
+          classes: classes,
+          section: routine.section,
+          department: department,
         ),
-        _CourseList(classes, section: routine.section, department: department),
+        const SizedBox(height: 4),
         Text(
           'DIU’s ${departmentName(department)} class routine, version ${routine.version.version}. When a new one comes out, the app follows it.',
           style: Theme.of(context).textTheme.bodySmall
@@ -937,87 +937,6 @@ class _SectionBody extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-/// A section's courses, one row per course and teacher: the course, then who
-/// teaches it (and which lab group, when only one). A tap shows where the teacher
-/// sits, how to reach them and their week.
-class _CourseList extends StatelessWidget {
-  const _CourseList(
-    this.classes, {
-    required this.section,
-    required this.department,
-  });
-
-  final List<RoutineClass> classes;
-  final String section;
-  final RoutineDepartmentSlug department;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final codes = {for (final c in classes) c.course.code};
-    return RowGroup(
-      children: [
-        for (final code in codes)
-          for (final (course, t, group) in _teachersOf(code))
-            Material(
-              color: scheme.surfaceContainer,
-              child: ListTile(
-                title: Text(
-                  course.title ?? code,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  [
-                    if (course.title != null) code,
-                    if (t != null) t.name ?? t.initials,
-                    if (group case final g?) '${groupLabel(section, g)} lab',
-                  ].join(' · '),
-                ),
-                trailing: t == null
-                    ? null
-                    : Icon(Icons.chevron_right_rounded, color: scheme.primary),
-                onTap: t == null
-                    ? null
-                    : () => showTeacherSheet(
-                        context,
-                        teacher: t,
-                        courses: coursesOf(t, classes),
-                        department: department,
-                      ),
-              ),
-            ),
-      ],
-    );
-  }
-
-  /// A course's teachers (or none), each with the lab group they have when
-  /// they teach only that group's labs.
-  List<(RoutineCourse, RoutineTeacher?, String?)> _teachersOf(String code) {
-    final of = [
-      for (final c in classes)
-        if (c.course.code == code) c,
-    ];
-    final teachers = {
-      for (final t in of.map((c) => c.teacher).nonNulls) t.initials: t,
-    }.values;
-    if (teachers.isEmpty) return [(of.first.course, null, null)];
-    return [
-      for (final t in teachers)
-        (
-          of.first.course,
-          t,
-          switch ({
-            for (final c in of)
-              if (c.teacher?.initials == t.initials) c.labGroup,
-          }) {
-            final groups when groups.length == 1 => groups.first,
-            _ => null,
-          },
-        ),
-    ];
   }
 }
 
@@ -1264,11 +1183,6 @@ class RoutineTeacherScreen extends ConsumerWidget {
                         label: const Text('Make it my routine'),
                       ),
                     const SizedBox(height: 4),
-                    Text(
-                      'The week',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
                     RoutineWeek(
                       classes: classes,
                       section: '',

@@ -389,8 +389,9 @@ void main() {
     await tester.tap(find.text('67_B').last);
     await tester.pumpAndSettle();
 
-    // A row per course and teacher; the sheet says where they sit.
-    final teacher = find.textContaining('Dr. Test Teacher').last;
+    // The section's teachers lead its page, as chips; the sheet says where
+    // they sit.
+    final teacher = find.text('Dr. Test Teacher').first;
     await tester.ensureVisible(teacher);
     await tester.pumpAndSettle();
     await tester.tap(teacher);
@@ -402,6 +403,45 @@ void main() {
     await tester.tap(find.text('See their week'));
     await tester.pumpAndSettle();
     expect(find.text('STA · CSE teacher'), findsOneWidget);
+  });
+
+  testWidgets("a section's week shows a day with its breaks, or the week", (
+    tester,
+  ) async {
+    await pumpApp(tester, backend: routineBackend());
+    await _openRoutine(tester);
+    await tester.tap(find.text('Find your section'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(SearchBar), '67b');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('67_B').last);
+    await tester.pumpAndSettle();
+
+    // Monday, both lab groups: the time between their labs is a break.
+    final monday = find.text('Mon');
+    await tester.ensureVisible(monday);
+    await tester.pumpAndSettle();
+    await tester.tap(monday);
+    await tester.pumpAndSettle();
+    expect(find.text('Break, 11:30 am – 2:30 pm'), findsOneWidget);
+    expect(find.text('3 h'), findsOneWidget);
+
+    // The whole week, a row per class.
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    expect(find.text('CSE321'), findsOneWidget);
+    expect(find.text('CSE322 · B1'), findsOneWidget);
+    expect(find.text('No classes'), findsWidgets);
+    expect(find.text('Break, 11:30 am – 2:30 pm'), findsNothing);
+
+    // Picking a lab group keeps the week in view.
+    final b1 = find.widgetWithText(ChoiceChip, '67_B1');
+    await tester.ensureVisible(b1);
+    await tester.pumpAndSettle();
+    await tester.tap(b1);
+    await tester.pumpAndSettle();
+    expect(find.text('CSE322 · B1'), findsOneWidget);
+    expect(find.text('CSE322 · B2'), findsNothing);
   });
 
   testWidgets('a teacher finds their week, and makes it theirs', (

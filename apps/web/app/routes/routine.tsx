@@ -18,6 +18,11 @@ import {
   todayPlan,
 } from "~/lib/routine";
 import { liveRoutines, myRoutine } from "~/lib/routine.server";
+import {
+  SCRAPPER_CLOSING,
+  SCRAPPER_NAME,
+  SCRAPPER_PATH,
+} from "~/lib/routine-scrapper";
 import { pageMeta } from "~/lib/seo";
 import type { Route } from "./+types/routine";
 
@@ -25,9 +30,10 @@ const product = findProduct("routine");
 
 export const meta: Route.MetaFunction = () =>
   pageMeta({
-    title: "DIU Class Routine — your section's or a teacher's week | OurDIU",
+    title:
+      "DIU Class Routine — CSE, EEE and SWE, by section or teacher | OurDIU",
     description:
-      "DIU's class routines (CSE, EEE and SWE) by section or teacher: today's classes, the week with lab groups, rooms and teachers, and a PDF to download.",
+      "Daffodil International University (DIU) class routines for CSE, EEE and SWE: find your section, lab group or a teacher for today's classes, the week with rooms and teachers, and a PDF. Free, on the web and Android.",
   });
 
 /**
@@ -131,6 +137,16 @@ export default function RoutineToday({ loaderData }: Route.ComponentProps) {
               Today’s classes, the week with rooms and teachers, and a PDF to
               keep. Find your section or your week, make it yours, and it opens
               here every day.
+            </p>
+            {/* Until it closes: for the students moving over (decision 75). */}
+            <p className="text-sm text-muted-foreground">
+              Coming from {SCRAPPER_NAME}? It closes in {SCRAPPER_CLOSING}.{" "}
+              <Link
+                to={SCRAPPER_PATH}
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                What’s here for you
+              </Link>
             </p>
           </div>
           <ShapeCluster />

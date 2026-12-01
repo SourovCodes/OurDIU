@@ -24,6 +24,8 @@ export default [
   route("questions/my-submissions/:id", "routes/account-submission.tsx"),
   // What became of diuqbank.com. At the root: /questions/* links open the app.
   route("diuqbank", "routes/diuqbank.tsx"),
+  // For Routine Scrapper's students, as it closes (decision 75).
+  route("routine-scrapper", "routes/routine-scrapper.tsx"),
   // For students applying to DIU. At the root too, for the same reason.
   route("admission", "routes/admission.tsx"),
 

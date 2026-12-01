@@ -12,7 +12,7 @@ import { AUTHOR } from "~/lib/author";
 
 export const meta: Route.MetaFunction = ({ matches }) => [
   ...pageMeta({
-    title: "OurDIU — DIU Question Bank and tools for DIU students",
+    title: "OurDIU — DIU Question Bank, Class Routine and Cover Page maker",
     description:
       "Free tools for Daffodil International University (DIU) students: the DIU Question Bank of past exam papers, class routines and a cover page maker.",
   }),

@@ -46,8 +46,6 @@ const COURSE_LIKE = /^[A-Z]{2,6}\d{3}/;
 const ROOM = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+(?:\([A-Z0-9]{1,3}\))?$/;
 /** A retake section: RE_A(3C), RE_A1(1.5C), 63_RE_B. They're left out. */
 const RETAKE = /(?:^|_)RE_/;
-/** Marks left on a teacher's initials: "IK+" is IK. */
-const TEACHER_MARKS = /[+*]+$/;
 /** A regular section's lab group: 67_J1 is group J1 of 67_J. */
 const LAB_GROUP = /^(\d+_([A-Z]+))(\d+)$/;
 /** A room's name is at most this far above its cell's course, over several lines… */
@@ -249,14 +247,8 @@ export function readCseRoutine(pages: PdfText[][]): RoutineImport {
         )
         .sort((a, b) => Math.abs(a.y - t.y) - Math.abs(b.y - t.y))[0]?.text;
       let teacher: string | null = null;
-      const initials = teacherText?.replace(TEACHER_MARKS, "");
-      if (initials && ROUTINE_TEACHER_PATTERN.test(initials)) {
-        teacher = initials;
-        if (initials !== teacherText) {
-          notes.push(
-            `${where(on, column, room.text)}: teacher “${teacherText}” read as ${initials}.`,
-          );
-        }
+      if (teacherText && ROUTINE_TEACHER_PATTERN.test(teacherText)) {
+        teacher = teacherText;
       } else if (teacherText) {
         notes.push(
           `${where(on, column, room.text)}: couldn’t read the teacher “${teacherText}”, read without one.`,

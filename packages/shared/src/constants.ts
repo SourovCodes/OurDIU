@@ -379,9 +379,12 @@ export const ROUTINE_REGULAR_SECTION_PATTERN =
   /^(?:\d+_[A-Za-z]+|\d-\d [A-Z]+)$/;
 /** A lab group within a section, e.g. B1 for 67_B1. */
 export const ROUTINE_LAB_GROUP_PATTERN = /^[A-Z0-9]{1,8}$/;
-/** Teacher initials: STA, MRR, ShA, or a placeholder like NT-1 or EEE_1 (a new teacher). */
+/**
+ * Teacher initials: STA, MRR, ShA, a placeholder like NT-1 or EEE_1 (a new teacher),
+ * or IK+ as CSE's routine prints some (kept as printed).
+ */
 export const ROUTINE_TEACHER_PATTERN =
-  /^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\d{1,2})?$/;
+  /^[A-Za-z][A-Za-z.]{0,11}(?:[-_]\d{1,2})?\+?$/;
 
 /** Minutes since midnight for a 24-hour "HH:MM". */
 export function routineMinutes(time: string): number {

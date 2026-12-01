@@ -192,7 +192,7 @@ describe("reading CSE's routine PDF", () => {
     expect(notes).toEqual([]);
   });
 
-  it("knows v5's heading", async () => {
+  it("knows v5's heading, and tidies marks off teachers' initials", async () => {
     const pdf = await cseRoutinePdf({
       version: "5.1",
       publishedOn: "2026-11-08",
@@ -208,11 +208,24 @@ describe("reading CSE's routine PDF", () => {
           room: "KT-208",
           teacher: "MAK",
         },
+        // A mark left on the teacher's initials.
+        {
+          day: "SAT",
+          start: "08:30",
+          end: "10:00",
+          course: "ACT327",
+          section: "67_F",
+          room: "G1-026",
+          teacher: "IK+",
+        },
       ],
     });
-    const { file } = await readRoutineFile(pdf);
+    const { file, notes } = await readRoutineFile(pdf);
     expect(file).toMatchObject({ department: "CSE", version: "5.1" });
-    expect(file.classes).toHaveLength(1);
+    expect(file.classes.map((c) => c.teacher)).toEqual(["IK", "MAK"]);
+    expect(notes).toEqual([
+      "Saturday 8:30 am, G1-026: teacher “IK+” read as IK.",
+    ]);
   });
 });
 

@@ -39,6 +39,7 @@ import {
 } from "~/lib/analytics";
 import { AUTHOR } from "~/lib/author";
 import { COMMUNITY_URL, FACEBOOK_PAGE_URL } from "~/lib/community";
+import { REPO_URL } from "~/lib/github";
 import { LEGAL_PAGES } from "~/lib/legal";
 import { PRODUCTS, productAt, rememberedSpace } from "~/lib/products";
 import { canonicalUrl, OG_IMAGE, SITE_NAME } from "~/lib/seo";
@@ -251,6 +252,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       { to: "/contact", label: "Contact" },
                       { to: COMMUNITY_URL, label: "Telegram community" },
                       { to: FACEBOOK_PAGE_URL, label: "Facebook page" },
+                      { to: REPO_URL, label: "Source code" },
                       { to: "/app", label: "Get the app" },
                       {
                         to: "/questions/ai",

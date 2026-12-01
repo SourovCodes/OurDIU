@@ -221,6 +221,11 @@ test("the footer leads to the about page and its promise", async ({ page }) => {
     page.getByRole("heading", { name: "The promise" }),
   ).toBeVisible();
   await expect(page.getByText("Free forever", { exact: true })).toBeVisible();
+  // The code is open: its repository is linked (its contributors come from
+  // GitHub, so they aren't checked here).
+  await expect(
+    page.getByRole("link", { name: "View the code on GitHub" }),
+  ).toHaveAttribute("href", "https://github.com/SourovCodes/OurDIU");
 
   const linkedin = page
     .getByRole("main")

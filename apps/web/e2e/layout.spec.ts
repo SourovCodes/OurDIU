@@ -33,6 +33,7 @@ const PUBLIC_PAGES = [
   "/questions/contributors",
   "/questions/contributors/ayesha",
   "/diuqbank",
+  "/routine-scrapper",
   "/admission",
   "/routine",
   "/routine/cse",

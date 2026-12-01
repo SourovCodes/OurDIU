@@ -10,16 +10,15 @@ import {
 import { Download, ExternalLink, SearchX } from "lucide-react";
 import { data, Link, redirect } from "react-router";
 import { EmptyState } from "~/components/empty-state";
-import { Breadcrumbs } from "~/components/page-header";
 import {
-  CourseList,
-  DayTabs,
+  AnotherSection,
   GroupChips,
   MyRoutineButton,
   RoutineLinks,
+  RoutineWeek,
   SectionSearch,
+  TeacherChips,
   useDhakaNow,
-  WeekGrid,
 } from "~/components/routine";
 import { ShareButton } from "~/components/share-button";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
@@ -180,58 +179,53 @@ export default function RoutineSectionPage({
 
   const { routine, pick, saved, serverDay, dates } = loaderData;
   const classes = classesFor(routine.classes, pick.group);
-  const days = weekDays(classes);
   const today = now?.day ?? serverDay;
   const group = sectionGroup(routine.section);
   const { version } = routine;
 
   return (
-    // Who, then the week (a grid on wide screens, a day at a time on phones), then
-    // the courses with their teachers. Today's card is Today's alone.
+    // Who (with a search for another section), the teachers, then the week: a day
+    // at a time or whole. Today's card is Today's alone.
     <RoutineLinks value={pick.department}>
-      <div className="space-y-12">
+      <div className="space-y-8">
         <div className="min-w-0 space-y-6">
-          <Breadcrumbs
-            crumbs={[
-              {
-                label: `${version.department} students`,
-                to: `/routine/${pick.department}`,
-              },
-              { label: pickLabel(pick) },
-            ]}
-          />
-          <div className="space-y-3">
-            <h1 className="font-display-xl text-6xl break-words sm:text-7xl">
-              {pickLabel(pick)}
-            </h1>
-            <p className="text-muted-foreground">
-              {[
-                `${version.department}${group ? ` ${group.name}, section ${group.letter}` : ""}`,
-                pick.group ? `lab group ${pick.group}` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+          <div className="max-w-md">
+            <AnotherSection department={pick.department} />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <MyRoutineButton
-              key={pickLabel(pick)}
-              pick={pick}
-              saved={saved}
-              words={["Make it my section", "My section"]}
-            />
-            <a
-              href={routinePdfHref(pick)}
-              download
-              aria-label="Download PDF"
-              className={buttonVariants()}
-            >
-              <Download aria-hidden />
-              {/* One row on a phone: "PDF" says enough beside the icon. */}
-              <span className="sm:hidden">PDF</span>
-              <span className="max-sm:hidden">Download PDF</span>
-            </a>
-            <ShareButton title={`${pickLabel(pick)} class routine`} />
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <div className="min-w-0 space-y-2">
+              <h1 className="font-display-xl text-5xl break-words sm:text-6xl">
+                {pickLabel(pick)}
+              </h1>
+              <p className="text-muted-foreground">
+                {[
+                  `${version.department}${group ? ` ${group.name}, section ${group.letter}` : ""}`,
+                  pick.group ? `lab group ${pick.group}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <MyRoutineButton
+                key={pickLabel(pick)}
+                pick={pick}
+                saved={saved}
+                words={["Make it my section", "My section"]}
+              />
+              <a
+                href={routinePdfHref(pick)}
+                download
+                aria-label="Download PDF"
+                className={buttonVariants()}
+              >
+                <Download aria-hidden />
+                {/* One row on a phone: "PDF" says enough beside the icon. */}
+                <span className="sm:hidden">PDF</span>
+                <span className="max-sm:hidden">Download PDF</span>
+              </a>
+              <ShareButton title={`${pickLabel(pick)} class routine`} />
+            </div>
           </div>
           {routine.labGroups.length > 0 && (
             <div className="space-y-2">
@@ -254,76 +248,48 @@ export default function RoutineSectionPage({
               </AlertDescription>
             </Alert>
           )}
+          <TeacherChips classes={classes} section={routine.section} />
         </div>
 
-        <section aria-labelledby="week" className="space-y-4">
-          <h2 id="week" className="font-expressive text-3xl">
-            The week
-          </h2>
-          <div
-            // A routine with many slots (EEE's nine hours) needs a wide screen for its
-            // grid; narrower ones show a day at a time.
-            className={
-              routine.slots.length > 6 ? "max-xl:hidden" : "max-md:hidden"
-            }
-          >
-            <WeekGrid
-              classes={classes}
-              section={routine.section}
-              slots={routine.slots}
-              days={days}
-              today={days.includes(today) ? today : null}
-              now={now}
-            />
-          </div>
-          <div className={routine.slots.length > 6 ? "xl:hidden" : "md:hidden"}>
-            <DayTabs
-              key={pickLabel(pick)}
-              classes={classes}
-              days={days}
-              dates={dates}
-              section={routine.section}
-              today={days.includes(today) ? today : null}
-              now={now}
-            />
-          </div>
-        </section>
+        <RoutineWeek
+          dayKey={pickLabel(pick)}
+          classes={classes}
+          section={routine.section}
+          slots={routine.slots}
+          dates={dates}
+          today={weekDays(classes).includes(today) ? today : null}
+          now={now}
+        />
 
-        <section aria-labelledby="courses" className="space-y-4">
-          <h2 id="courses" className="font-expressive text-3xl">
-            Courses and teachers
-          </h2>
-          <CourseList classes={classes} section={routine.section} />
-          <p className="max-w-3xl text-sm text-pretty text-muted-foreground">
-            DIU’s {version.department} class routine, version {version.version}
-            {version.publishedOn &&
-              `, published ${formatDate(version.publishedOn)}`}
-            . Routines change during the semester; when a new one comes out,
-            this page follows it.{" "}
-            {version.source && (
-              <>
-                <a
-                  href={version.source}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  DIU’s original PDF
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-                .{" "}
-              </>
-            )}
-            Something looks wrong?{" "}
-            <Link
-              to="/contact"
-              className="font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              Tell us
-            </Link>
-            .
-          </p>
-        </section>
+        <p className="max-w-3xl text-sm text-pretty text-muted-foreground">
+          DIU’s {version.department} class routine, version {version.version}
+          {version.publishedOn &&
+            `, published ${formatDate(version.publishedOn)}`}
+          . Routines change during the semester; when a new one comes out, this
+          page follows it.{" "}
+          {version.source && (
+            <>
+              <a
+                href={version.source}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                DIU’s original PDF
+                <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+              .{" "}
+            </>
+          )}
+          Something looks wrong?{" "}
+          <Link
+            to="/contact"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Tell us
+          </Link>
+          .
+        </p>
       </div>
     </RoutineLinks>
   );

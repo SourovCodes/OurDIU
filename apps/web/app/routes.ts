@@ -31,6 +31,7 @@ export default [
   route("routine", "routes/routine.tsx"),
   route("routine/:department", "routes/routine-sections.tsx"),
   route("routine/:department/teachers", "routes/routine-teachers.tsx"),
+  route("routine/:department/section-index", "routes/routine-section-index.ts"),
   route("routine/:department/teachers/:initials", "routes/routine-teacher.tsx"),
   route("routine/:department/:section", "routes/routine-section.tsx"),
 

@@ -23,12 +23,6 @@ String sectionLocation(RoutinePick pick) => Uri(
 String teacherLocation(TeacherPick pick) =>
     '/routine/teachers/${pick.department.json}/${Uri.encodeComponent(pick.initials)}';
 
-/// The courses a teacher teaches among [classes].
-List<String> coursesOf(RoutineTeacher t, List<RoutineClass> classes) => {
-  for (final c in classes)
-    if (c.teacher?.initials == t.initials) c.course.title ?? c.course.code,
-}.toList();
-
 /// A class's details: its course, time, room and teacher (or, in a teacher's
 /// week, the sections attending).
 Future<void> showClassSheet(

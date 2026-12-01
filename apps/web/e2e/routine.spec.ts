@@ -61,9 +61,10 @@ test("a student finds their section, makes it theirs and downloads it", async ({
 
   // Lab group B1's lab is there, B2's isn't.
   const week = page.getByRole("region", { name: /week/ });
-  if (await page.getByRole("table", { name: "The week" }).isVisible()) {
-    await expect(week.getByText("CSE322 · B1")).toBeVisible();
-    await expect(week.getByText("CSE322 · B2")).toHaveCount(0);
+  const grid = page.getByRole("table", { name: "The week" });
+  if (await grid.isVisible()) {
+    await expect(grid.getByText("CSE322 · B1")).toBeVisible();
+    await expect(grid.getByText("CSE322 · B2")).toHaveCount(0);
   } else {
     await page.getByRole("tab", { name: "Mon" }).click();
     await expect(week.getByText("Lab · 67_B1")).toBeVisible();
@@ -108,6 +109,57 @@ test("a student finds their section, makes it theirs and downloads it", async ({
     page.getByRole("link", { name: "Week, courses and PDF" }),
   ).toHaveAttribute("href", "/routine/cse/67_B?group=B1");
   await clickUntilUrl(page, "CSE 67_B1", /\/routine\/cse\/67_B\?group=B1$/);
+});
+
+test("a section's page shows a day or the week, and finds another section", async ({
+  page,
+}) => {
+  await page.goto("/routine/cse/67_B");
+  const show = page.getByRole("group", { name: "Show" });
+  const week = page.getByRole("region", { name: "The week" });
+
+  // The whole week: the grid on wide screens, a list on phones.
+  await expect(async () => {
+    await show.getByRole("button", { name: "Week" }).click();
+    await expect(
+      show.getByRole("button", { name: "Week", pressed: true }),
+    ).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await expect(
+    week
+      .getByRole("table", { name: "The week" })
+      .or(week.getByRole("list", { name: "The week" })),
+  ).toBeVisible();
+  await expect(week.getByRole("tablist", { name: "Day" })).toBeHidden();
+
+  // Picking a lab group keeps the week in view.
+  await page
+    .getByRole("navigation", { name: "Lab group" })
+    .getByRole("link", { name: "67_B1" })
+    .click();
+  await expect(page).toHaveURL(/\/routine\/cse\/67_B\?group=B1$/);
+  await expect(
+    show.getByRole("button", { name: "Week", pressed: true }),
+  ).toBeVisible();
+
+  // A day: its classes down the time rail, with the break between them.
+  await show.getByRole("button", { name: "Day" }).click();
+  await week.getByRole("tab", { name: "Monday" }).click();
+  await expect(week.getByText("Break, 1:00 – 2:30 pm")).toBeVisible();
+  await expect(week.getByText("1 h 30 min")).toBeVisible();
+
+  // Another section, without going back to the list.
+  const search = page.getByRole("combobox", { name: /Another section/ });
+  await expect(async () => {
+    await search.fill("");
+    await search.fill("65a");
+    await expect(page.getByRole("option", { name: "65_A" })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass();
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/routine\/cse\/65_A$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("65_A");
 });
 
 test("anyone finds a teacher's week, and a teacher makes it theirs", async ({
@@ -173,18 +225,21 @@ test("anyone finds a teacher's week, and a teacher makes it theirs", async ({
     "CSE Dr. Sample Teacher",
   );
 
-  // A section's page links its teachers to their weeks; initials in any case work.
+  // A section's teachers lead to their weeks; initials in any case work.
   await page.goto("/routine/cse/67_B");
+  const teacher = page.getByRole("dialog", { name: "Dr. Sample Teacher" });
   await expect(async () => {
     await page
-      .getByRole("region", { name: "Courses" })
-      .getByRole("link", { name: "Dr. Sample Teacher" })
-      .first()
+      .getByRole("region", { name: "Teachers" })
+      .getByRole("button", { name: /Dr\. Sample Teacher/ })
       .click();
-    await expect(page).toHaveURL(/\/routine\/cse\/teachers\/STA$/, {
-      timeout: 2_000,
-    });
+    await expect(teacher).toBeVisible({ timeout: 1_000 });
   }).toPass();
+  await expect(teacher).toContainText("CSE322");
+  await teacher
+    .getByRole("link", { name: "Dr. Sample Teacher’s routine" })
+    .click();
+  await expect(page).toHaveURL(/\/routine\/cse\/teachers\/STA$/);
   // Searched before the page is interactive, initials still open the week.
   await page.goto("/routine/cse/teachers?q=sta");
   await expect(page).toHaveURL(/\/routine\/cse\/teachers\/STA$/);
@@ -403,15 +458,24 @@ test("an admin uploads EEE's routine PDF, and EEE students find their section", 
   // The title added, and the teacher with the PDF's details and the room added.
   await expect(
     page
-      .getByRole("region", { name: "Courses" })
-      .getByText("Electrical Circuits I"),
+      .getByRole("region", { name: "The week" })
+      .getByText("Electrical Circuits I")
+      .filter({ visible: true })
+      .first(),
   ).toBeVisible();
-  const teachers = page.getByRole("region", { name: "Teachers" });
-  await expect(teachers.getByText(/Test Wahid/)).toBeVisible();
-  await expect(teachers.getByText("Sits in KT-712")).toBeVisible();
+  const wahid = page.getByRole("dialog", { name: /Test Wahid/ });
+  await expect(async () => {
+    await page
+      .getByRole("region", { name: "Teachers" })
+      .getByRole("button", { name: /Test Wahid/ })
+      .click();
+    await expect(wahid).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await expect(wahid.getByText("Sits in KT-712")).toBeVisible();
   await expect(
-    teachers.getByRole("link", { name: "mw@example.com" }),
+    wahid.getByRole("link", { name: "mw@example.com" }),
   ).toHaveAttribute("href", "mailto:mw@example.com");
+  await page.keyboard.press("Escape");
 
   // Titles go in bulk: select, then remove.
   await page.goto("/admin/routine/courses?department=EEE");

@@ -8,7 +8,6 @@ import { teachersHref } from "~/lib/routine";
 import {
   departmentList,
   SCRAPPER_CLOSING,
-  SCRAPPER_HOST,
   SCRAPPER_NAME,
   SCRAPPER_PAGE_DATE_ISO,
   SCRAPPER_PATH,
@@ -28,7 +27,7 @@ export const meta: Route.MetaFunction = ({ matches, loaderData }) => {
   const origin = originOf(matches);
   const departments = loaderData?.departments ?? [];
   const title = `${SCRAPPER_NAME} is closing: your DIU class routine on ${SITE_NAME}`;
-  const description = `${SCRAPPER_NAME} (${SCRAPPER_HOST}) says it stops in ${SCRAPPER_CLOSING}. ${SITE_NAME} has DIU's ${departmentList(departments) || "class"} routines by section, lab group or teacher: free, on the web and Android.`;
+  const description = `${SCRAPPER_NAME} says it stops in ${SCRAPPER_CLOSING}. ${SITE_NAME} has DIU's ${departmentList(departments) || "class"} routines by section, lab group or teacher: free, on the web and Android.`;
   return [
     ...pageMeta({ title, description }),
     {
@@ -71,8 +70,8 @@ export default function RoutineScrapper({ loaderData }: Route.ComponentProps) {
           {SCRAPPER_NAME} is closing. Your DIU class routine is on {SITE_NAME}.
         </h1>
         <p className="text-lg leading-8 text-pretty">
-          {SCRAPPER_NAME} ({SCRAPPER_HOST}) told students it will stop working
-          in {SCRAPPER_CLOSING}.
+          {SCRAPPER_NAME} told students it will stop working in{" "}
+          {SCRAPPER_CLOSING}.
           {departments.length > 0 && (
             <>
               {" "}

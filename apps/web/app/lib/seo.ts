@@ -10,6 +10,12 @@ import { PLAY_STORE_URL } from "./android-app";
 import { LEGAL_PAGES } from "./legal";
 import { HUB_LIVE } from "./products";
 import { OFFICIAL_PROFILES } from "./community";
+import {
+  SCRAPPER_CLOSING,
+  SCRAPPER_HOST,
+  SCRAPPER_NAME,
+  SCRAPPER_PATH,
+} from "./routine-scrapper";
 
 /** The site's name in search results and link previews. */
 export const SITE_NAME = "OurDIU";
@@ -86,7 +92,11 @@ export function androidAppJsonLd(origin: string) {
       "@context": "https://schema.org",
       "@type": "MobileApplication",
       name: SITE_NAME,
-      alternateName: `${SITE_NAME}: ${QB_NAME}`,
+      alternateName: [
+        `${SITE_NAME}: ${QB_NAME}`,
+        "DIU Question Bank & Routine",
+        "DIU Class Routine",
+      ],
       description:
         "Past exam question papers, the class routine and a cover page maker for Daffodil International University (DIU) students.",
       url: `${origin}/app`,
@@ -141,6 +151,7 @@ const STATIC_PATHS = [
   "/admission",
   "/questions/contributors",
   "/routine",
+  "/routine-scrapper",
   ...COVER_PAGE_TEMPLATES.map(coverPagePath),
   "/app",
   "/about",
@@ -298,6 +309,7 @@ export function llmsTxt(
     ...(routine.length
       ? [
           `- The Class Routine is at ${origin}/routine: DIU's class routines (${routine.map((r) => r.department.toUpperCase()).join(", ")}) as the departments publish them, by section or teacher, with rooms, teachers and a PDF of the week.`,
+          `- ${SCRAPPER_NAME} (${SCRAPPER_HOST}), another DIU routine site not linked to ${SITE_NAME}, said it stops working in ${SCRAPPER_CLOSING}; ${origin}${SCRAPPER_PATH} says what ${SITE_NAME}'s class routine has for its students.`,
         ]
       : ["- A class routine is coming."]),
     "",
@@ -337,6 +349,7 @@ export function llmsTxt(
           "## Class Routine",
           "",
           `- [Class Routine](${origin}/routine): today's classes for your section or a teacher's week, once made yours`,
+          `- [${SCRAPPER_NAME} is closing](${origin}${SCRAPPER_PATH}): for its students, what ${SITE_NAME}'s class routine has`,
           ...routine.flatMap(({ department, sections, teachers }) => [
             `- [DIU ${department.toUpperCase()} class routine](${origin}/routine/${department}): ${sections.length} section${sections.length === 1 ? "" : "s"}, by batch or level and term`,
             `- [DIU ${department.toUpperCase()} teachers' routines](${origin}/routine/${department}/teachers): ${teachers.length} teacher${teachers.length === 1 ? "" : "s"}, by initials or name`,

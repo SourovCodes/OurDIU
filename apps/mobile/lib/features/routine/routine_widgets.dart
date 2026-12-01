@@ -9,7 +9,6 @@ import '../../data/format.dart';
 import '../../data/routine.dart';
 import '../../theme/exam_shape.dart';
 import '../../theme/theme.dart';
-import '../../widgets/question_row.dart';
 import '../questions/paper_actions.dart';
 import 'teacher_sheet.dart';
 
@@ -116,7 +115,8 @@ class ClassPlace extends StatelessWidget {
   }
 }
 
-/// One class in a day's list, with "Now" and "Next" on today's.
+/// One class in a day's list, with "Now" and "Next" on today's. Its time is
+/// beside it, in the day's time rail.
 class ClassTile extends StatelessWidget {
   const ClassTile({
     super.key,
@@ -150,10 +150,13 @@ class ClassTile extends StatelessWidget {
         : isNext
         ? minutesOf(c.start) - now!.minutes
         : null;
+    final tags = on || isNext || isLab(c);
     return Opacity(
       opacity: state == ClassState.over ? 0.55 : 1,
       child: Material(
         color: on ? scheme.primaryContainer : scheme.surfaceContainer,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
         // Its details: the room, and the teacher with how to reach them.
         child: InkWell(
           onTap: () => showClassSheet(
@@ -167,43 +170,63 @@ class ClassTile extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
+              spacing: 6,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (on)
-                      _Tag(
-                        'Now',
-                        background: scheme.primary,
-                        foreground: scheme.onPrimary,
-                      )
-                    else if (isNext)
-                      _Tag(
-                        'Next',
-                        background: scheme.surfaceContainerHighest,
-                        foreground: scheme.onSurface,
-                      ),
-                    Text(
-                      [
-                        timeRange(c.start, c.end),
-                        if (left != null)
+                if (tags)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (on)
+                        _Tag(
+                          'Now',
+                          background: scheme.primary,
+                          foreground: scheme.onPrimary,
+                        )
+                      else if (isNext)
+                        _Tag(
+                          'Next',
+                          background: scheme.surfaceContainerHighest,
+                          foreground: scheme.onSurface,
+                        ),
+                      if (left != null)
+                        Text(
                           on ? '$left min left' : 'in ${_wait(left)}',
-                      ].join(' · '),
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: muted),
-                    ),
-                    if (isLab(c)) LabTag(section: section, group: c.labGroup),
-                  ],
-                ),
-                Text(
-                  c.course.title ?? c.course.code,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: foreground,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: foreground,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      if (isLab(c)) LabTag(section: section, group: c.labGroup),
+                    ],
                   ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        label:
+                            '${c.course.title ?? c.course.code}, ${timeRange(c.start, c.end)}',
+                        excludeSemantics: true,
+                        child: Text(
+                          c.course.title ?? c.course.code,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: foreground,
+                              ),
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: muted.withValues(alpha: 0.6),
+                    ),
+                  ],
                 ),
                 ClassPlace(c, color: muted),
               ],
@@ -215,7 +238,15 @@ class ClassTile extends StatelessWidget {
   }
 }
 
-/// A day's classes as one rounded group, "Now" and "Next" marked when [now] is
+/// "1 h 30 min" for a break between classes.
+String _breakLength(int minutes) => _wait(minutes);
+
+/// "13:00" for minutes since midnight.
+String _hhmm(int minutes) =>
+    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+/// A day's classes down a time rail (each class's start and end beside its
+/// card), with the breaks between them; "Now" and "Next" marked when [now] is
 /// given (the day is today).
 class DayClasses extends StatelessWidget {
   const DayClasses({
@@ -233,23 +264,160 @@ class DayClasses extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // Wide enough for "11:30 am" at the reader's text size.
+    final rail = MediaQuery.textScalerOf(context).scale(58);
     final next = now == null
         ? -1
         : classes.indexWhere((c) => classState(c, now!) == ClassState.later);
-    return RowGroup(
-      children: [
-        for (final (i, c) in classes.indexed)
-          ClassTile(
-            c: c,
-            section: section,
-            department: department,
-            state: now == null ? null : classState(c, now!),
-            isNext: i == next,
-            now: now,
+    final children = <Widget>[];
+    // A break runs from the latest end so far to the next start: classes at the
+    // same time (both lab groups, a retake's courses) leave none.
+    var latestEnd = -1;
+    for (final (i, c) in classes.indexed) {
+      final start = minutesOf(c.start);
+      if (latestEnd >= 0 && start > latestEnd) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.only(left: rail + 10),
+            child: _Break(from: latestEnd, to: start),
           ),
-      ],
+        );
+      }
+      latestEnd = latestEnd > minutesOf(c.end) ? latestEnd : minutesOf(c.end);
+      children.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              ExcludeSemantics(
+                child: SizedBox(
+                  width: rail,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          clockTime(c.start),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Expanded(
+                          child: Container(
+                            width: 2,
+                            margin: const EdgeInsets.symmetric(
+                              vertical: 6,
+                              horizontal: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          clockTime(c.end),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ClassTile(
+                  c: c,
+                  section: section,
+                  department: department,
+                  state: now == null ? null : classState(c, now!),
+                  isNext: i == next,
+                  now: now,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: children,
     );
   }
+}
+
+/// The time between two classes, dashed.
+class _Break extends StatelessWidget {
+  const _Break({required this.from, required this.to});
+
+  final int from;
+  final int to;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = TextStyle(color: scheme.onSurfaceVariant, fontSize: 13);
+    return CustomPaint(
+      painter: _DashedBorder(scheme.outlineVariant),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          spacing: 8,
+          children: [
+            Icon(
+              Icons.coffee_outlined,
+              size: 16,
+              color: scheme.onSurfaceVariant,
+            ),
+            Expanded(
+              child: Text(
+                'Break, ${timeRange(_hhmm(from), _hhmm(to))}',
+                style: style,
+              ),
+            ),
+            Text(
+              _breakLength(to - from),
+              style: style.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorder extends CustomPainter {
+  _DashedBorder(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
+      );
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 9) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }
 
 /// The one thing to know now, as a tile in the space's colour: the class you're
@@ -450,15 +618,17 @@ class DayStrip extends StatelessWidget {
   }
 }
 
-/// A week (a section's, a lab group's or a teacher's): the day strip over the
-/// chosen day's classes, opening on today, or on the next class's day once
-/// today's are over.
+/// A week (a section's, a lab group's or a teacher's), a day at a time (Day:
+/// the day strip over the chosen day's classes, opening on today, or on the
+/// next class's day once today's are over) or whole (Week: each day's classes
+/// as short rows).
 class RoutineWeek extends ConsumerStatefulWidget {
   const RoutineWeek({
     super.key,
     required this.classes,
     required this.section,
     required this.department,
+    this.dayKey = '',
   });
 
   final List<RoutineClass> classes;
@@ -467,12 +637,25 @@ class RoutineWeek extends ConsumerStatefulWidget {
   final String section;
   final RoutineDepartmentSlug department;
 
+  /// Which week it is (a lab group, say): a new one opens on its own day
+  /// again, while Day or Week stays as picked.
+  final String dayKey;
+
   @override
   ConsumerState<RoutineWeek> createState() => _RoutineWeekState();
 }
 
+enum _View { day, week }
+
 class _RoutineWeekState extends ConsumerState<RoutineWeek> {
   RoutineDay? _picked;
+  var _view = _View.day;
+
+  @override
+  void didUpdateWidget(RoutineWeek old) {
+    super.didUpdateWidget(old);
+    if (old.dayKey != widget.dayKey) _picked = null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -480,6 +663,41 @@ class _RoutineWeekState extends ConsumerState<RoutineWeek> {
     final classes = widget.classes;
     final days = weekDays(classes);
     final today = days.contains(now.day) ? now.day : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        SegmentedButton<_View>(
+          segments: const [
+            ButtonSegment(value: _View.day, label: Text('Day')),
+            ButtonSegment(value: _View.week, label: Text('Week')),
+          ],
+          selected: {_view},
+          showSelectedIcon: false,
+          onSelectionChanged: (v) => setState(() => _view = v.first),
+        ),
+        if (_view == _View.day)
+          ..._day(context, now, days, today)
+        else
+          _WeekList(
+            classes: classes,
+            days: days,
+            today: today,
+            now: now,
+            section: widget.section,
+            department: widget.department,
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _day(
+    BuildContext context,
+    DhakaNow now,
+    List<RoutineDay> days,
+    RoutineDay? today,
+  ) {
+    final classes = widget.classes;
     // Today while it has a class to come; once they're over (or on a day off), the
     // day of the next one.
     final upcoming = nextClass(classes, now);
@@ -495,65 +713,423 @@ class _RoutineWeekState extends ConsumerState<RoutineWeek> {
         if (c.day == day) c,
     ];
     final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        DayStrip(
-          days: days,
-          selected: day,
-          today: today,
-          dates: weekDates(now),
-          hasClasses: (d) => classes.any((c) => c.day == d),
-          onSelect: (d) => setState(() => _picked = d),
+    // The first class after the end of a day off.
+    final after = onDay.isEmpty
+        ? nextClass(classes, (day: day, minutes: 24 * 60, date: now.date))
+        : null;
+    return [
+      DayStrip(
+        days: days,
+        selected: day,
+        today: today,
+        dates: weekDates(now),
+        hasClasses: (d) => classes.any((c) => c.day == d),
+        onSelect: (d) => setState(() => _picked = d),
+      ),
+      Text(
+        '${dayName(day)}${day == today ? ', today' : ''}',
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      if (onDay.isEmpty)
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(
+                  'No classes on ${dayName(day)}.',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  after == null
+                      ? 'Enjoy the day off.'
+                      : 'Next: ${dayName(after.c.day)}, ${clockTime(after.c.start)}, ${after.c.course.title ?? after.c.course.code}',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        )
+      else
+        DayClasses(
+          classes: onDay,
+          section: widget.section,
+          department: widget.department,
+          now: day == today ? now : null,
         ),
-        Row(
+    ];
+  }
+}
+
+/// The whole week: each day's classes as short rows (time, course, room,
+/// teacher), a tap from the class in full.
+class _WeekList extends StatelessWidget {
+  const _WeekList({
+    required this.classes,
+    required this.days,
+    required this.today,
+    required this.now,
+    required this.section,
+    required this.department,
+  });
+
+  final List<RoutineClass> classes;
+  final List<RoutineDay> days;
+  final RoutineDay? today;
+  final DhakaNow now;
+  final String section;
+  final RoutineDepartmentSlug department;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dates = weekDates(now);
+    final (labColor, onLab) = examColors(context, ExamKind.lab);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: ColoredBox(
+        color: scheme.surfaceContainerLow,
+        child: Column(
           children: [
-            Expanded(
-              child: Text(
-                '${dayName(day)}${day == today ? ', today' : ''}',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+            for (final (i, day) in days.indexed)
+              Builder(
+                builder: (context) {
+                  final onDay = [
+                    for (final c in classes)
+                      if (c.day == day) c,
+                  ];
+                  final isToday = day == today;
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: isToday
+                          ? scheme.primaryContainer.withValues(alpha: 0.4)
+                          : null,
+                      border: i == 0
+                          ? null
+                          : Border(
+                              top: BorderSide(
+                                color: scheme.surfaceContainerHighest,
+                              ),
+                            ),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        SizedBox(
+                          width: MediaQuery.textScalerOf(context).scale(40),
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (isToday)
+                                  Text(
+                                    'TODAY',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.primary,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                Text(
+                                  shortDayName(day),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  '${dates[day]?.day ?? ''}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: onDay.isEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  child: Text(
+                                    'No classes',
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                )
+                              : Column(
+                                  spacing: 4,
+                                  children: [
+                                    for (final c in onDay)
+                                      _WeekRow(
+                                        c: c,
+                                        on:
+                                            classState(c, now) ==
+                                            ClassState.now,
+                                        color: isLab(c)
+                                            ? labColor
+                                            : scheme.surfaceContainerHighest,
+                                        foreground: isLab(c)
+                                            ? onLab
+                                            : scheme.onSurface,
+                                        section: section,
+                                        department: department,
+                                      ),
+                                  ],
+                                ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
-            ),
-            Text(
-              onDay.isEmpty ? '' : plural(onDay.length, 'class', 'classes'),
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
           ],
         ),
-        if (onDay.isEmpty)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(20),
+      ),
+    );
+  }
+}
+
+class _WeekRow extends StatelessWidget {
+  const _WeekRow({
+    required this.c,
+    required this.on,
+    required this.color,
+    required this.foreground,
+    required this.section,
+    required this.department,
+  });
+
+  final RoutineClass c;
+  final bool on;
+  final Color color;
+  final Color foreground;
+  final String section;
+  final RoutineDepartmentSlug department;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = foreground.withValues(alpha: 0.8);
+    final start = clockTime(c.start);
+    return Semantics(
+      button: true,
+      label: [
+        c.course.title ?? c.course.code,
+        timeRange(c.start, c.end),
+        'room ${c.room}',
+        if (on) 'now',
+      ].join(', '),
+      excludeSemantics: true,
+      child: Material(
+        color: color,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: on
+              ? BorderSide(color: scheme.primary, width: 2)
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showClassSheet(
+            context,
+            c: c,
+            section: section,
+            department: department,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              spacing: 8,
+              children: [
+                SizedBox(
+                  width: MediaQuery.textScalerOf(context).scale(44),
+                  child: Text(
+                    start.substring(0, start.length - 3),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: muted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        [c.course.code, ?c.labGroup].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: foreground,
+                          fontSize: 13,
+                        ),
+                      ),
+                      Text(
+                        [
+                          if (c case AttendedClass(:final sections))
+                            attendingLabel(sections),
+                          c.room,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                if (c.teacher case final t?)
+                  Text(
+                    t.initials,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: muted,
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-              child: Column(
-                spacing: 4,
-                children: [
-                  Text(
-                    'No classes on ${dayName(day)}',
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A section's teachers as chips: each opens who they are, what they teach the
+/// section, how to reach them and the way to their week.
+class TeacherChips extends StatelessWidget {
+  const TeacherChips({
+    super.key,
+    required this.classes,
+    required this.section,
+    required this.department,
+  });
+
+  final List<RoutineClass> classes;
+  final String section;
+  final RoutineDepartmentSlug department;
+
+  /// What [t] teaches the section, with the lab group when they have only one
+  /// group's labs: "Computer Networks Lab · 67_B1 lab".
+  List<String> _courses(RoutineTeacher t) {
+    final of = [
+      for (final c in classes)
+        if (c.teacher?.initials == t.initials) c,
+    ];
+    return [
+      for (final code in {for (final c in of) c.course.code})
+        switch ({
+          for (final c in of)
+            if (c.course.code == code) c.labGroup,
+        }) {
+          final groups when groups.length == 1 && groups.first != null =>
+            '${of.firstWhere((c) => c.course.code == code).course.title ?? code} · ${groupLabel(section, groups.first!)} lab',
+          _ => of.firstWhere((c) => c.course.code == code).course.title ?? code,
+        },
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final teachers = {
+      for (final t in classes.map((c) => c.teacher).nonNulls) t.initials: t,
+    }.values.toList();
+    if (teachers.isEmpty) return const SizedBox.shrink();
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final t in teachers)
+            Material(
+              shape: StadiumBorder(
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              clipBehavior: Clip.antiAlias,
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => showTeacherSheet(
+                  context,
+                  teacher: t,
+                  courses: _courses(t),
+                  department: department,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    t.name == null ? 16 : 4,
+                    4,
+                    16,
+                    4,
                   ),
-                  Text(
-                    'Enjoy the day off.',
-                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      // Initials beside a name; alone, they're the name.
+                      if (t.name != null)
+                        CircleAvatar(
+                          radius: 18,
+                          backgroundColor: scheme.primary,
+                          child: Text(
+                            t.initials.length > 5
+                                ? t.initials.substring(0, 5)
+                                : t.initials,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onPrimary,
+                            ),
+                          ),
+                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            teacherName(t.initials, t.name),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            {
+                              for (final c in classes)
+                                if (c.teacher?.initials == t.initials)
+                                  c.course.code,
+                            }.join(', '),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          )
-        else
-          DayClasses(
-            classes: onDay,
-            section: widget.section,
-            department: widget.department,
-            now: day == today ? now : null,
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

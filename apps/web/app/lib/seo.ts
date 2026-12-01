@@ -12,7 +12,6 @@ import { HUB_LIVE } from "./products";
 import { OFFICIAL_PROFILES } from "./community";
 import {
   SCRAPPER_CLOSING,
-  SCRAPPER_HOST,
   SCRAPPER_NAME,
   SCRAPPER_PATH,
 } from "./routine-scrapper";
@@ -309,7 +308,7 @@ export function llmsTxt(
     ...(routine.length
       ? [
           `- The Class Routine is at ${origin}/routine: DIU's class routines (${routine.map((r) => r.department.toUpperCase()).join(", ")}) as the departments publish them, by section or teacher, with rooms, teachers and a PDF of the week.`,
-          `- ${SCRAPPER_NAME} (${SCRAPPER_HOST}), another DIU routine site not linked to ${SITE_NAME}, said it stops working in ${SCRAPPER_CLOSING}; ${origin}${SCRAPPER_PATH} says what ${SITE_NAME}'s class routine has for its students.`,
+          `- ${SCRAPPER_NAME}, another DIU routine site not linked to ${SITE_NAME}, said it stops working in ${SCRAPPER_CLOSING}; ${origin}${SCRAPPER_PATH} says what ${SITE_NAME}'s class routine has for its students.`,
         ]
       : ["- A class routine is coming."]),
     "",

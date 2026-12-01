@@ -6,7 +6,6 @@
  */
 export const SCRAPPER_PATH = "/routine-scrapper";
 export const SCRAPPER_NAME = "Routine Scrapper";
-export const SCRAPPER_HOST = "Routine Scrapper";
 export const SCRAPPER_CLOSING = "January 2027";
 /** When this page was written, for its markup. */
 export const SCRAPPER_PAGE_DATE_ISO = "2026-12-01";
@@ -25,7 +24,7 @@ export function scrapperFaq(departments: string[]) {
   return [
     {
       question: `Is ${SCRAPPER_NAME} closing?`,
-      answer: `${SCRAPPER_NAME}'s team wrote on ${SCRAPPER_HOST}, in a letter to students, that it will stop working in ${SCRAPPER_CLOSING}. OurDIU has DIU's class routines too, free, on the web and in an Android app.`,
+      answer: `${SCRAPPER_NAME} told students, in a letter on its site, that it will stop working in ${SCRAPPER_CLOSING}. OurDIU has DIU's class routines too, free, on the web and in an Android app.`,
     },
     {
       question: `Is OurDIU part of ${SCRAPPER_NAME}?`,

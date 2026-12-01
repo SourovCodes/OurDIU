@@ -4,7 +4,7 @@ import {
   type RoutineFileProblem,
 } from "@ourdiu/shared";
 import { AppError } from "../../../lib/errors";
-import { CSE_HEADING, readCseRoutine } from "./cse";
+import { CSE_HEADINGS, readCseRoutine } from "./cse";
 import { EEE_HEADING, readEeeRoutine } from "./eee";
 import { readSweRoutine, SWE_HEADING, versionInName } from "./swe";
 import { pdfText } from "./text";
@@ -13,12 +13,12 @@ import { isZip, sheetCells, type SheetCells } from "./xlsx";
 
 // Reading a routine from the file DIU publishes: a PDF (CSE, EEE) or an Excel sheet
 // (SWE). Each department lays its routine out its own way, so each has its own
-// reader, found by the heading on the PDF's first page or at the top of the sheet;
+// reader, found by a heading on the PDF's first page or at the top of the sheet;
 // a file no reader knows is refused.
 
 const READERS = [
-  { department: "CSE", heading: CSE_HEADING, read: readCseRoutine },
-  { department: "EEE", heading: EEE_HEADING, read: readEeeRoutine },
+  { department: "CSE", headings: CSE_HEADINGS, read: readCseRoutine },
+  { department: "EEE", headings: [EEE_HEADING], read: readEeeRoutine },
 ];
 
 const PDF_MAGIC = "%PDF-";
@@ -59,7 +59,9 @@ export async function readRoutineFile(
     );
   }
   const first = (pages[0] ?? []).map((t) => t.text).join(" ");
-  const reader = READERS.find((r) => first.includes(r.heading));
+  const reader = READERS.find((r) =>
+    r.headings.some((heading) => first.includes(heading)),
+  );
   if (!reader) {
     throw new AppError(
       422,

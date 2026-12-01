@@ -127,9 +127,9 @@ export default function About({ loaderData }: Route.ComponentProps) {
             Open source
           </h2>
           <p className="text-lg leading-8 text-pretty">
-            OurDIU’s code is public on GitHub: the website, the API and the
-            Android app. Anyone can read how it works, report a bug or send a
-            fix.
+            OurDIU’s code is on GitHub under the MIT licence: the website, the
+            API and the Android app. Anyone can read how it works, report a bug
+            or send a fix.
           </p>
         </div>
         {contributors.length > 0 && (

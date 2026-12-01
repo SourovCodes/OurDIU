@@ -275,3 +275,7 @@ The Worker has its own resources: D1 `ourdiu`, R2 `ourdiu-files`, the queues `qu
 - **GitHub**: secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, R2 and Queues edit) and `CLOUDFLARE_ACCOUNT_ID`; variables `SITE_URL=https://ourdiu.com` (deploys are skipped until it's set) and `FILES_URL` (the R2 bucket's public custom domain).
 - **Google Cloud**: the OAuth client has `https://ourdiu.com` as an authorised origin and `https://ourdiu.com/api/auth/callback/google` as a redirect URI.
 - **Domains**: `ourdiu.com` and `www.ourdiu.com` (and, after the cutover, `diuqbank.com` and `www.diuqbank.com`) are custom domains of the `ourdiu` Worker, attached in the dashboard. `wrangler.jsonc` has no `routes`, so deploys leave them alone.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). It doesn't cover the papers students share on the site, which stay theirs (the site's terms and copyright pages).

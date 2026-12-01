@@ -218,6 +218,11 @@ export default function Privacy() {
             <strong>A PDF processing service I run</strong> compresses uploads
             and adds the watermark to published papers.
           </li>
+          <li>
+            <strong>GitHub</strong> hosts the site’s open-source code and serves
+            the pictures of its code contributors on the about page, so opening
+            that page shows your IP address to GitHub.
+          </li>
         </ul>
         <p>
           These services may process data outside Bangladesh. Each works under

@@ -6,17 +6,22 @@ import { buttonVariants } from "~/components/ui/button";
 import { EXAM_TONE, ExamShape } from "~/components/exam-badge";
 import { cn } from "~/lib/utils";
 import { AUTHOR } from "~/lib/author";
+import { REPO_URL } from "~/lib/github";
+import { loadCodeContributors } from "~/lib/github.server";
 import type { Route } from "./+types/about";
 import { NARROW_PAGE } from "~/components/page-header";
+import { pageMeta } from "~/lib/seo";
 
-export const meta: Route.MetaFunction = () => [
-  { title: "About — OurDIU" },
-  {
-    name: "description",
-    content:
-      "Who builds OurDIU, and why it will stay free forever with no ads.",
-  },
-];
+export const meta: Route.MetaFunction = () =>
+  pageMeta({
+    title: "About — OurDIU",
+    description:
+      "Who builds OurDIU, why it will stay free forever with no ads, and the people who help build its open-source code.",
+  });
+
+export async function loader() {
+  return { contributors: await loadCodeContributors() };
+}
 
 const PROMISES = [
   {
@@ -42,7 +47,8 @@ const PROMISE_TONES = [
   { tone: EXAM_TONE.quiz, shape: "quiz" as const },
 ];
 
-export default function About() {
+export default function About({ loaderData }: Route.ComponentProps) {
+  const { contributors } = loaderData;
   return (
     <article className={cn(NARROW_PAGE, "space-y-10 py-2 sm:py-6")}>
       <header className="flex flex-col gap-6 rounded-[2rem] bg-primary-container p-7 text-primary-container-foreground sm:flex-row sm:items-center sm:p-10">
@@ -113,6 +119,54 @@ export default function About() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="code-heading" className="space-y-5">
+        <div className="space-y-2">
+          <h2 id="code-heading" className="font-expressive text-3xl">
+            Open source
+          </h2>
+          <p className="text-lg leading-8 text-pretty">
+            OurDIU’s code is on GitHub under the MIT licence: the website, the
+            API and the Android app. Anyone can read how it works, report a bug
+            or send a fix.
+          </p>
+        </div>
+        {contributors.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="font-medium text-muted-foreground">
+              Built by these contributors
+            </h3>
+            <ul className="flex flex-wrap gap-2">
+              {contributors.map((person) => (
+                <li key={person.login}>
+                  <a
+                    href={person.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded-full bg-surface-high py-1 pr-4 pl-1 text-sm font-medium transition-colors hover:state-layer"
+                  >
+                    <ContributorAvatar
+                      name={person.login}
+                      image={person.avatar}
+                      size="sm"
+                    />
+                    {person.login}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <a
+          href={REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonVariants({ variant: "secondary" })}
+        >
+          <SocialIcon network="github" />
+          View the code on GitHub
+        </a>
       </section>
 
       <section className="space-y-5 rounded-[2rem] bg-surface p-7 text-center sm:p-10">

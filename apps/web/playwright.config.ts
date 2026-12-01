@@ -9,7 +9,8 @@ const isCI = !!process.env.CI;
 // `.dev.vars.e2e`, a copy of `.dev.vars` without their keys (CLOUDFLARE_ENV=e2e
 // below; wrangler then warns that wrangler.jsonc has no "e2e" environment, which is
 // harmless). Uploads' analyses and watermarks then fail as "not configured". It
-// runs beside `pnpm dev`, on its own port and local D1/R2 (e2e/env.ts).
+// runs beside `pnpm dev`, on its own port and local D1/R2 (e2e/env.ts). Nor does it
+// ask GitHub for /about's contributors (GITHUB_CONTRIBUTORS=off).
 const AI_KEYS = ["GEMINI_API_KEY", "COMPRESSOR_API_KEY"];
 const devVars = path.join(import.meta.dirname, ".dev.vars");
 if (existsSync(devVars)) {
@@ -20,6 +21,7 @@ if (existsSync(devVars)) {
     ...kept.filter((line) => !line.startsWith("SITE_URL=")),
     ...AI_KEYS.map((key) => `${key}=`),
     `SITE_URL=${E2E_ORIGIN}`,
+    "GITHUB_CONTRIBUTORS=off",
   ].join("\n");
   const e2eVars = `${devVars}.e2e`;
   // Every test worker loads this file; rewriting it would restart the dev server.

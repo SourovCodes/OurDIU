@@ -38,7 +38,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/vitest-plugin": "^1.10.1",
     "@types/node": "catalog:",
     "drizzle-kit": "^0.31.11",
     "jszip": "^3.10.2",

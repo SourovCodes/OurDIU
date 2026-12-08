@@ -1,11 +1,16 @@
 // "Open in Google Docs" for the cover page maker (docs/PLAN.md, decision 43): the
 // .docx goes to the student's own Google Drive, converted to a Google Doc, with
 // Google's token client and only the drive.file scope (files this site creates).
-// The token stays in the browser; OurDIU's server never sees it.
+// The token stays in the browser; OurDIU's server never sees it. Docs go in an
+// "OurDIU" folder, not the Drive's root: a folder is a file too, so drive.file
+// covers making it and finding it again (it only sees the folder OurDIU made).
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 const GOOGLE_DOC = "application/vnd.google-apps.document";
+const FOLDER = "application/vnd.google-apps.folder";
+const FOLDER_NAME = "OurDIU";
+const DRIVE_FILES = "https://www.googleapis.com/drive/v3/files";
 const DOCX =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -104,35 +109,120 @@ export function driveToken(
   });
 }
 
-/** Uploads a .docx to the student's Drive as a Google Doc; returns its link. */
+/** Drive said no; `status` is its HTTP status. */
+class DriveError extends Error {
+  constructor(readonly status: number) {
+    super(`Google Drive answered ${status}`);
+  }
+}
+
+async function drive(
+  accessToken: string,
+  url: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { ...init.headers, Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) {
+    if (res.status === 401) token = null;
+    throw new DriveError(res.status);
+  }
+  return res;
+}
+
+/** The "OurDIU" folder OurDIU made before (the oldest, if there are more), or a new one in the Drive's root. */
+async function findOrMakeFolder(accessToken: string): Promise<string> {
+  const q = `name = '${FOLDER_NAME}' and mimeType = '${FOLDER}' and trashed = false`;
+  const found = (await (
+    await drive(
+      accessToken,
+      `${DRIVE_FILES}?${new URLSearchParams({
+        q,
+        orderBy: "createdTime",
+        pageSize: "1",
+        fields: "files(id)",
+      })}`,
+    )
+  ).json()) as { files?: { id: string }[] };
+  const id = found.files?.[0]?.id;
+  if (id) return id;
+  const made = (await (
+    await drive(accessToken, `${DRIVE_FILES}?fields=id`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({ name: FOLDER_NAME, mimeType: FOLDER }),
+    })
+  ).json()) as { id: string };
+  return made.id;
+}
+
+/** Whether the folder is still there and not in the bin (Drive takes a binned folder as a parent). */
+async function usable(accessToken: string, id: string): Promise<boolean> {
+  try {
+    const file = (await (
+      await drive(accessToken, `${DRIVE_FILES}/${id}?fields=trashed`)
+    ).json()) as { trashed?: boolean };
+    return !file.trashed;
+  } catch (error) {
+    // Deleted, or made with another Google account.
+    if (error instanceof DriveError && error.status === 404) return false;
+    throw error;
+  }
+}
+
+// Kept for the page's lifetime, as a promise so saves at once share one folder.
+let folder: Promise<string> | null = null;
+
+async function ourFolder(accessToken: string): Promise<string> {
+  if (folder) {
+    const id = await folder.catch(() => null);
+    if (id && (await usable(accessToken, id))) return id;
+  }
+  const next = findOrMakeFolder(accessToken);
+  folder = next;
+  next.catch(() => {
+    if (folder === next) folder = null;
+  });
+  return next;
+}
+
+/**
+ * Uploads a .docx to the student's Drive, in the "OurDIU" folder, as a Google
+ * Doc; returns its link.
+ */
 export async function saveAsGoogleDoc(
   accessToken: string,
   docx: Blob,
   name: string,
 ): Promise<string> {
+  return upload(accessToken, docx, name, await ourFolder(accessToken));
+}
+
+async function upload(
+  accessToken: string,
+  docx: Blob,
+  name: string,
+  parent: string,
+): Promise<string> {
   const boundary = `ourdiu-${crypto.randomUUID()}`;
   const body = new Blob([
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
-    JSON.stringify({ name, mimeType: GOOGLE_DOC }),
+    JSON.stringify({ name, mimeType: GOOGLE_DOC, parents: [parent] }),
     `\r\n--${boundary}\r\nContent-Type: ${DOCX}\r\n\r\n`,
     docx,
     `\r\n--${boundary}--`,
   ]);
-  const res = await fetch(
+  const res = await drive(
+    accessToken,
     "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink",
     {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": `multipart/related; boundary=${boundary}`,
-      },
+      headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
       body,
     },
   );
-  if (!res.ok) {
-    if (res.status === 401) token = null;
-    throw new Error(`Google Drive answered ${res.status}`);
-  }
   const file = (await res.json()) as { id: string; webViewLink?: string };
   return (
     file.webViewLink ?? `https://docs.google.com/document/d/${file.id}/edit`

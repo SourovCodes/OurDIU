@@ -766,7 +766,7 @@ function CoverPageMaker({
         name.replace(/\.docx$/, "").replaceAll("-", " "),
       );
       keepDetails();
-      toast.success("Saved to your Google Drive", {
+      toast.success("Saved to the OurDIU folder in your Google Drive", {
         action: {
           label: "Open in Google Docs",
           onClick: () => window.open(link, "_blank", "noopener"),

@@ -43,13 +43,23 @@
     // question bank client (Google Cloud project diuquestionbank), still accepted.
     // Client IDs aren't secret.
     "GOOGLE_EXTRA_CLIENT_IDS": "550941155781-v1hejo68llkdju4urh31p5q85rqe8mj5.apps.googleusercontent.com",
+    // The chat: one-to-one with a random DIU student (docs/PLAN.md, decision 77).
+    // "off" closes it: the page says so and no one can connect.
+    "CHAT": "on",
+  },
+  // One ChatHub for the whole site (services/chat/chat-hub.ts): who's looking for
+  // someone, and each chat's messages, passed on and kept only for a report. Uses
+  // the WebSocket Hibernation API, so a quiet chat costs nearly nothing.
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_DO", "class_name": "ChatHub" }],
   },
   // Durable Object classes, as Cloudflare records them: course rooms' CourseRoom
   // came and went (docs/PLAN.md, decision 66). A deployed class can only be removed
-  // by a migration, and applied tags must stay, so both are kept.
+  // by a migration, and applied tags must stay, so both are kept. v3 adds the chat.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["CourseRoom"] },
     { "tag": "v2", "deleted_classes": ["CourseRoom"] },
+    { "tag": "v3", "new_sqlite_classes": ["ChatHub"] },
   ],
   // OurDIU's own resources. diuqbank.com keeps running on its own until the
   // cutover copies its data here (see "Cutover" in docs/PLAN.md).

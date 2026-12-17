@@ -90,6 +90,28 @@ export default function Terms() {
         </ul>
       </LegalSection>
 
+      <LegalSection id="chat" title="The chat">
+        <p>
+          The chat matches you with a random DIU student for a one-to-one
+          conversation. It’s for DIU email accounts only. Please:
+        </p>
+        <ul>
+          <li>be kind: no harassment, threats, hate or bullying;</li>
+          <li>send nothing sexual, and don’t ask for it;</li>
+          <li>
+            don’t share or ask for phone numbers, social media, addresses or
+            photos, or try to get around the filter that hides them;
+          </li>
+          <li>no spam, selling, scams or bots chatting for you.</li>
+        </ul>
+        <p>
+          Anyone can report or block the student they’re talking to. Admins read
+          a reported chat’s last messages and can warn you or keep you out of
+          the chat for a time or for good. False reports count against the
+          reporter.
+        </p>
+      </LegalSection>
+
       <LegalSection id="copyright" title="Copyright">
         <p>
           Question papers belong to their authors and the university. They are

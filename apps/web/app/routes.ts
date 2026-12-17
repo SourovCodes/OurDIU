@@ -40,6 +40,9 @@ export default [
   // Coming soon.
   route("cover-page/:template?", "routes/cover-page.tsx"),
 
+  // Chat: one-to-one with a random DIU student (decision 77).
+  route("chat", "routes/chat.tsx"),
+
   // The dropped Marketplace's old page, now a redirect to the hub.
   route("market", "routes/market.ts"),
 
@@ -66,6 +69,7 @@ export default [
     route("routine/versions/:id", "routes/admin-routine-version.tsx"),
     route("routine/courses", "routes/admin-routine-courses.tsx"),
     route("routine/teachers", "routes/admin-routine-teachers.tsx"),
+    route("chat", "routes/admin-chat.tsx"),
     route("users", "routes/admin-users.tsx"),
   ]),
   route("login", "routes/login.tsx"),

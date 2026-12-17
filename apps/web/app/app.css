@@ -285,6 +285,20 @@
   --primary-container-foreground: #b9f0e3;
   --ring: #7fd8c3;
 }
+[data-space="chat"] {
+  --primary: #00639b;
+  --primary-container: #cde5ff;
+  --primary-container-foreground: #001d32;
+  --ring: #00639b;
+}
+.dark [data-space="chat"],
+.dark[data-space="chat"] {
+  --primary: #94ccff;
+  --primary-foreground: #003352;
+  --primary-container: #004a75;
+  --primary-container-foreground: #cde5ff;
+  --ring: #94ccff;
+}
 [data-space="cover"] {
   --primary: #805600;
   --primary-container: #ffddb3;

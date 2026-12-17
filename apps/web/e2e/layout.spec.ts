@@ -49,6 +49,7 @@ const PUBLIC_PAGES = [
   "/cover-page/lab-report-index",
   "/cover-page/internship-report",
   "/cover-page/final-year-project",
+  "/chat",
   "/app",
   "/about",
   "/contact",
@@ -72,6 +73,7 @@ const SIGNED_IN_PAGES = [
   "/cover-page",
   "/cover-page/group-assignment",
   "/cover-page/final-year-project",
+  "/chat",
   "/admin",
   "/admin/questions/submissions",
   "/admin/questions/submissions/1",
@@ -81,6 +83,7 @@ const SIGNED_IN_PAGES = [
   "/admin/routine/versions/1",
   "/admin/routine/courses",
   "/admin/routine/teachers",
+  "/admin/chat",
   "/admin/users",
 ];
 

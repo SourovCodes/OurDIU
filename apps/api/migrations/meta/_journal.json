@@ -267,6 +267,13 @@
       "when": 1794812481915,
       "tag": "0037_email_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1797531768699,
+      "tag": "0038_chat",
+      "breakpoints": true
     }
   ]
 }

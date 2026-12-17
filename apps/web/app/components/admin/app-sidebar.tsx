@@ -10,6 +10,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  MessagesSquare,
   UserRound,
   Users,
   type LucideIcon,
@@ -243,6 +244,12 @@ export function AdminSidebar({ user, counts, ...props }: AdminSidebarProps) {
               url: "/admin/routine/teachers",
               icon: Contact,
             },
+          ]}
+        />
+        <NavGroup
+          label="Chat"
+          items={[
+            { title: "Reports", url: "/admin/chat", icon: MessagesSquare },
           ]}
         />
         <NavGroup

@@ -2232,6 +2232,120 @@
           "submittedOn"
         ]
       },
+      "ChatStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "online": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "online"
+        ]
+      },
+      "ChatMe": {
+        "type": "object",
+        "properties": {
+          "canChat": {
+            "type": "boolean"
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ban": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatBan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canChat",
+          "department",
+          "ban",
+          "warned"
+        ]
+      },
+      "ChatBan": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "until"
+        ]
+      },
+      "CreatedChatReport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "CreateChatReportInput": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ChatReportReason"
+          }
+        },
+        "required": [
+          "chatId",
+          "reason"
+        ]
+      },
+      "ChatReportReason": {
+        "type": "string",
+        "enum": [
+          "harassment",
+          "sexual",
+          "spam",
+          "danger",
+          "other"
+        ]
+      },
+      "CreateChatBlockInput": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "chatId"
+        ]
+      },
       "AdminRoutineVersionList": {
         "type": "object",
         "properties": {
@@ -2929,6 +3043,263 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "AdminChatReportList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminChatReport"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "open": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "open"
+        ]
+      },
+      "AdminChatReport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "reporter": {
+            "$ref": "#/components/schemas/AdminChatUser"
+          },
+          "reported": {
+            "$ref": "#/components/schemas/AdminChatUser"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ChatReportReason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChatReportStatus"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatReportMessage"
+            }
+          },
+          "recentReports": {
+            "type": "integer"
+          },
+          "ban": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatBan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "reporter",
+          "reported",
+          "reason",
+          "status",
+          "messages",
+          "recentReports",
+          "ban",
+          "createdAt"
+        ]
+      },
+      "AdminChatUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "name",
+          "email",
+          "image"
+        ]
+      },
+      "ChatReportStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "dismissed",
+          "warned",
+          "banned"
+        ]
+      },
+      "ChatReportMessage": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "enum": [
+              "reporter",
+              "reported"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "from",
+          "text",
+          "at"
+        ]
+      },
+      "DecideChatReportInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "dismiss"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "warn"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "ban"
+                ]
+              },
+              "days": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      7
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      30
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "days"
+            ]
+          }
+        ]
+      },
+      "AdminChatBanList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminChatBan"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AdminChatBan": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AdminChatUser"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "user",
+          "until",
+          "createdAt"
         ]
       },
       "ReportReason": {
@@ -5330,6 +5701,256 @@
         }
       }
     },
+    "/api/v1/chat/status": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Whether the chat is open, and how many are in it",
+        "description": "Public. Cached for 15 seconds.",
+        "responses": {
+          "200": {
+            "description": "The chat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/me": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "What the signed-in student can do in the chat",
+        "responses": {
+          "200": {
+            "description": "The student in the chat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMe"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/socket": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Open the chat (WebSocket)",
+        "description": "Upgrades to a WebSocket into the chat: find someone, then talk one-to-one. Messages are JSON, `ChatClientMessage` and `ChatServerMessage` in `packages/shared/src/chat.ts`; send the text \"ping\" to keep the connection open. For DIU email accounts (and admins). A refused WebSocket is accepted, sent an `error` and closed with a 4xxx code (`CHAT_CLOSE`); without an upgrade, refusals are JSON errors.",
+        "responses": {
+          "101": {
+            "description": "Switched to a WebSocket"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a DIU email account, or banned from the chat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Not a WebSocket request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The chat is closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/reports": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Report the other student in a chat",
+        "description": "Keeps the chat's last messages for admins and blocks the other student. Works while the chat is going (it ends) and for 10 minutes after it ends.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChatReportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Report filed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedChatReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a DIU email account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such chat of yours, or it ended too long ago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/blocks": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Block the other student in a chat",
+        "description": "They're never matched with you again. Ends the chat.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChatBlockInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Blocked"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a DIU email account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such chat of yours, or it ended too long ago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many blocks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/routine/versions": {
       "get": {
         "tags": [
@@ -6434,6 +7055,247 @@
           },
           "403": {
             "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/chat/reports": {
+      "get": {
+        "tags": [
+          "Admin: chat"
+        ],
+        "summary": "Chat reports, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ChatReportStatus"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminChatReportList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/chat/reports/{id}/decision": {
+      "post": {
+        "tags": [
+          "Admin: chat"
+        ],
+        "summary": "Dismiss a report, warn the reported student, or ban them",
+        "description": "A warning is shown to them the next time they open the chat. A ban takes them out of the chat now, for `days` or for good (`null`); a later ban replaces it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideChatReportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Decided"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/chat/bans": {
+      "get": {
+        "tags": [
+          "Admin: chat"
+        ],
+        "summary": "Students kept out of the chat now",
+        "responses": {
+          "200": {
+            "description": "Bans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminChatBanList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/chat/bans/{userId}": {
+      "delete": {
+        "tags": [
+          "Admin: chat"
+        ],
+        "summary": "Lift a student's chat ban",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Lifted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No ban for that student",
             "content": {
               "application/json": {
                 "schema": {

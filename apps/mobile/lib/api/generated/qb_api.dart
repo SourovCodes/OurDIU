@@ -12,6 +12,7 @@ import 'clients/contributors_client.dart';
 import 'clients/account_client.dart';
 import 'clients/routine_client.dart';
 import 'clients/cover_page_client.dart';
+import 'clients/chat_client.dart';
 import 'clients/admin_routine_client.dart';
 import 'clients/app_client.dart';
 import 'clients/engagement_client.dart';
@@ -35,6 +36,7 @@ class QbApi {
   AccountClient? _account;
   RoutineClient? _routine;
   CoverPageClient? _coverPage;
+  ChatClient? _chat;
   AdminRoutineClient? _adminRoutine;
   AppClient? _app;
   EngagementClient? _engagement;
@@ -63,6 +65,8 @@ class QbApi {
 
   CoverPageClient get coverPage =>
       _coverPage ??= CoverPageClient(_dio, baseUrl: _baseUrl);
+
+  ChatClient get chat => _chat ??= ChatClient(_dio, baseUrl: _baseUrl);
 
   AdminRoutineClient get adminRoutine =>
       _adminRoutine ??= AdminRoutineClient(_dio, baseUrl: _baseUrl);

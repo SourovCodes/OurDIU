@@ -23,12 +23,12 @@
     "teacher-designations": "tsx scripts/teacher-designations.ts"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.7.29",
-    "@better-auth/passkey": "1.7.29",
-    "@hono/zod-openapi": "^1.6.3",
+    "@better-auth/drizzle-adapter": "^1.7.30",
+    "@better-auth/passkey": "1.7.30",
+    "@hono/zod-openapi": "^1.6.4",
     "@ourdiu/shared": "workspace:*",
-    "@scalar/hono-api-reference": "^0.12.26",
-    "better-auth": "^1.7.29",
+    "@scalar/hono-api-reference": "^0.12.31",
+    "better-auth": "^1.7.30",
     "docx": "^9.16.2",
     "drizzle-orm": "^0.45.4",
     "hono": "catalog:",
@@ -38,11 +38,11 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@types/node": "catalog:",
     "drizzle-kit": "^0.31.11",
     "jszip": "^3.10.2",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"

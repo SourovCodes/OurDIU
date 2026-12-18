@@ -379,6 +379,17 @@ html body[data-scroll-locked] {
   html[data-theater] .container:has([data-theater-page]) {
     max-width: none;
   }
+
+  /* One column, like YouTube's theater mode: the paper takes the window's width,
+     and the lists that sat beside it become a row of cards below it, wrapping
+     when the window is narrower than three of them. */
+  html[data-theater] [data-paper-layout] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-theater] [data-paper-lists] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    align-items: start;
+  }
 }
 
 /* The app's banner (components/app-banner.tsx) shows only in Android browsers,

@@ -387,7 +387,14 @@ export default function QuestionPage({ loaderData }: Route.ComponentProps) {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+      {/* `data-paper-layout` / `data-paper-lists`: hooks for theater mode, which
+          drops this two-column grid for one column and turns the lists beside the
+          paper into a row of cards below it (app.css). CSS, not state, so the
+          server renders the same page and nothing jumps after loading. */}
+      <div
+        className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start"
+        data-paper-layout
+      >
         {/* The paper comes first on small screens too; the lists follow it. */}
         <section aria-label="Question paper" className="min-w-0 space-y-3">
           <PaperSwitcher
@@ -467,8 +474,8 @@ export default function QuestionPage({ loaderData }: Route.ComponentProps) {
         </section>
 
         {/* On phones the lists follow the paper; from `lg` they are a column
-            beside it. */}
-        <aside className="space-y-4">
+            beside it, and in theater mode a row of cards under it. */}
+        <aside className="grid gap-4" data-paper-lists>
           <SubmissionList
             submissions={question.submissions}
             selectedId={selected?.id ?? null}

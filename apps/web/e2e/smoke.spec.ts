@@ -582,23 +582,32 @@ test("the paper can be read full screen", async ({ page, isMobile }) => {
     .toBeNull();
 });
 
-test("theater mode spreads the paper and lists across the window and is remembered", async ({
+test("theater mode gives the paper the window's width and moves the lists below it", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "Theater mode is for wide screens");
   await page.setViewportSize({ width: 1920, height: 1000 });
   await page.goto("/questions/1");
-  const paper = page
-    .getByRole("region", { name: "Question paper" })
-    .getByTestId("pdf-viewer-fallback");
+  const paperSection = page.getByRole("region", { name: "Question paper" });
+  const paper = paperSection.getByTestId("pdf-viewer-fallback");
   const lists = page.getByRole("complementary");
+  const cards = lists.locator(":scope > *");
+  const round = (value: number | undefined) => Math.round(value ?? 0);
   const box = async () => {
-    const [p, l] = [await paper.boundingBox(), await lists.boundingBox()];
+    const [p, s, l] = [
+      await paper.boundingBox(),
+      await paperSection.boundingBox(),
+      await lists.boundingBox(),
+    ];
     return {
-      left: Math.round(p?.x ?? 0),
-      right: Math.round((l?.x ?? 0) + (l?.width ?? 0)),
-      lists: Math.round(l?.width ?? 0),
+      left: round(p?.x),
+      right: round((p?.x ?? 0) + (p?.width ?? 0)),
+      paperBottom: round((s?.y ?? 0) + (s?.height ?? 0)),
+      listsLeft: round(l?.x),
+      listsRight: round((l?.x ?? 0) + (l?.width ?? 0)),
+      listsTop: round(l?.y),
+      listsWidth: round(l?.width),
     };
   };
   const theater = page.getByRole("button", { name: "Theater mode" });
@@ -607,17 +616,36 @@ test("theater mode spreads the paper and lists across the window and is remember
   const windowWidth = await page.evaluate(
     () => document.documentElement.clientWidth,
   );
-  // Near the window's edges (its padding, the paper's card inset, and the
-  // scrollbar's gutter), with the lists as wide as before.
-  const spread = async () => {
-    const { left, right, lists } = await box();
-    return left < 50 && right > windowWidth - 40 && lists === normal.lists;
-  };
+  // The two columns: a 21rem (336px) rail beside a narrower paper.
   expect(normal.left).toBeGreaterThan(100);
+  expect(Math.abs(normal.listsWidth - 336)).toBeLessThanOrEqual(1);
+  expect(normal.listsLeft).toBeGreaterThan(normal.right);
+
+  // One column: the paper keeps the window's width (its padding and the card's
+  // inset only) and the lists are a full-width row under it.
+  const spread = async () => {
+    const { left, right, listsLeft, listsRight, listsTop, paperBottom } =
+      await box();
+    return (
+      left < 60 &&
+      right > windowWidth - 60 &&
+      listsLeft < 60 &&
+      listsRight > windowWidth - 60 &&
+      listsTop >= paperBottom
+    );
+  };
 
   await theater.click();
   await expect(theater).toHaveAttribute("aria-pressed", "true");
   await expect.poll(spread).toBe(true);
+  // The lists that were a rail are now side by side, under the paper.
+  const [first, second, third] = await Promise.all(
+    [0, 1, 2].map(async (n) => cards.nth(n).boundingBox()),
+  );
+  expect(round(first?.y)).toBe(round(second?.y));
+  expect(round(second?.y)).toBe(round(third?.y));
+  expect(round(second?.x)).toBeGreaterThan(round(first?.x));
+  expect(round(third?.x)).toBeGreaterThan(round(second?.x));
 
   // The server renders it in theater mode next time.
   await page.reload();

@@ -17,5 +17,4 @@ swagger_parser:
     - "Admin: submissions"
     - "Admin: users"
     - "Admin: reports"
-    - "Admin: chat"
     - "Sitemap"

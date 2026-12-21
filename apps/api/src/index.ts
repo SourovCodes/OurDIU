@@ -1,6 +1,5 @@
 import { createApp } from "./app";
 import { createDb } from "./db/client";
-import { pruneChatReports } from "./services/chat/moderation";
 import { handleAnalysisBatch, type AnalysisJob } from "./services/analysis";
 import { fillCourseAliases } from "./services/course-aliases";
 import { hashNextPapers } from "./services/duplicates";
@@ -8,10 +7,6 @@ import { sendQueuedEmails } from "./services/email/send";
 import { readNextMissingText, type TextJob } from "./services/paper-text";
 import { refreshTrending } from "./services/trending";
 import { handleWatermarkBatch, type WatermarkJob } from "./services/watermark";
-
-// The chat's Durable Object class (wrangler.jsonc), exported again by the web
-// Worker's entry.
-export { ChatHub } from "./services/chat/chat-hub";
 
 const app = createApp();
 
@@ -61,9 +56,7 @@ export default {
     } else if (controller.cron === ALIASES_CRON) {
       await fillCourseAliases(createDb(env.DB), env);
     } else {
-      const db = createDb(env.DB);
-      await refreshTrending(db);
-      await pruneChatReports(db);
+      await refreshTrending(createDb(env.DB));
     }
   },
 } satisfies ExportedHandler<Env, QueueJob>;

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +27,228 @@ import 'paper_actions.dart';
 import 'paper_titles.dart';
 import 'question_providers.dart';
 
+/// Keep the reader mounted across route replacements. Adjacent questions can
+/// load while the user reads, but only the settled page counts as a view.
+class QuestionPager extends StatefulWidget {
+  const QuestionPager({
+    super.key,
+    required this.questions,
+    required this.index,
+  });
+
+  final List<Question> questions;
+  final int index;
+
+  @override
+  State<QuestionPager> createState() => _QuestionPagerState();
+}
+
+class _QuestionPagerState extends State<QuestionPager> {
+  late final _controller = PageController(
+    initialPage: widget.index,
+    keepPage: false,
+  );
+
+  final _papers = <int, PaperGestures>{};
+  late int _target = widget.index;
+  int _motion = 0;
+  double? _origin;
+  double _distance = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  PaperGestures? get _visiblePaper => _papers[_controller.page?.round()];
+
+  bool _canSwipe() => !(_visiblePaper?.canPan() ?? false);
+
+  void _drag(double dx) {
+    if (_origin == null) {
+      // Take over from the slide at its current position. Its completion
+      // must no longer replace the route underneath this gesture.
+      _motion++;
+      _visiblePaper?.stopScroll();
+      _origin = _controller.offset;
+    }
+    _distance = -dx;
+    final position = _controller.position;
+    final offset = (_origin! + _distance).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    _controller.jumpTo(offset);
+  }
+
+  Future<void> _finishDrag(double? velocity) async {
+    _origin = null;
+    final width = _controller.position.viewportDimension;
+    final threshold = (width * .25).clamp(48.0, 120.0);
+    final speed = velocity?.abs() ?? 0;
+    final flick = speed >= 450 && velocity?.sign == _distance.sign;
+    if (velocity != null &&
+        (_distance.abs() >= threshold || (flick && _distance.abs() >= 24))) {
+      // Count each flick from the last destination, even halfway through
+      // the previous animation or when reversing direction.
+      _target = (_target + _distance.sign.toInt()).clamp(
+        0,
+        widget.questions.length - 1,
+      );
+    }
+    final motion = ++_motion;
+    final remaining = (_target * width - _controller.offset).abs();
+    final duration = speed > 0
+        ? (1800 * remaining / speed).clamp(100, 220).round()
+        : 220;
+    await _controller.animateToPage(
+      _target,
+      duration: Duration(milliseconds: duration),
+      curve: Curves.easeOutCubic,
+    );
+    if (!mounted ||
+        motion != _motion ||
+        _target == widget.index ||
+        ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    // Replace only after the slide, so Back returns to the filtered course.
+    context.replace(
+      '/questions/${widget.questions[_target].id}',
+      extra: widget.questions,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      PageView.builder(
+        controller: _controller,
+        physics: const NeverScrollableScrollPhysics(),
+        pageSnapping: false,
+        allowImplicitScrolling: true,
+        itemCount: widget.questions.length,
+        itemBuilder: (context, index) {
+          final q = widget.questions[index];
+          return QuestionScreen(
+            key: ValueKey(q.id),
+            id: q.id,
+            summary: q,
+            active: index == widget.index,
+            onPaperChanged: (paper) {
+              if (paper == null) {
+                _papers.remove(index);
+              } else {
+                _papers[index] = paper;
+              }
+            },
+          );
+        },
+      ),
+      // Keep one recognizer above the moving pages. PageView suppresses
+      // touches on its children during a slide. At rest, translucent hit
+      // testing lets the PDF and toolbar compete for the same touches.
+      RawGestureDetector(
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        gestures: {
+          _QuestionSwipe: GestureRecognizerFactoryWithHandlers<_QuestionSwipe>(
+            _QuestionSwipe.new,
+            (swipe) => swipe
+              ..gestureSettings = MediaQuery.gestureSettingsOf(context)
+              ..canSwipe = _canSwipe
+              ..onDrag = _drag
+              ..onFinish = _finishDrag,
+          ),
+        },
+      ),
+    ],
+  );
+}
+
+/// Pick an axis once per touch. Claiming the gesture in Flutter's arena
+/// prevents the PDF's scale recognizer from also scrolling during a swipe.
+class _QuestionSwipe extends OneSequenceGestureRecognizer {
+  late bool Function() canSwipe;
+  late ValueChanged<double> onDrag;
+  late ValueChanged<double?> onFinish;
+
+  bool _tracking = false;
+  bool _dragging = false;
+  PointerDownEvent? _start;
+  late VelocityTracker _velocity;
+
+  @override
+  String get debugDescription => 'question swipe';
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    final anotherFinger = _tracking;
+    _tracking = true;
+    if (anotherFinger || !canSwipe()) {
+      _finish(null);
+      return;
+    }
+    _start = event;
+    _velocity = VelocityTracker.withKind(event.kind)
+      ..addPosition(event.timeStamp, event.position);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    final start = _start;
+    if (event is PointerMoveEvent && start != null) {
+      _velocity.addPosition(event.timeStamp, event.position);
+      final delta = event.position - start.position;
+      if (!_dragging) {
+        if (delta.distance < computeHitSlop(event.kind, gestureSettings)) {
+          return;
+        }
+        if (delta.dx.abs() < 1.5 * delta.dy.abs() || !canSwipe()) {
+          _finish(null);
+          return;
+        }
+        resolve(GestureDisposition.accepted);
+        _dragging = true;
+      }
+      onDrag(delta.dx);
+    }
+    if (event is PointerUpEvent || event is PointerCancelEvent) {
+      double? velocity;
+      if (_dragging && event is PointerUpEvent && start != null) {
+        onDrag(event.position.dx - start.position.dx);
+        velocity = -_velocity.getVelocity().pixelsPerSecond.dx;
+        // A short flick can have too few move samples for VelocityTracker.
+        final micros = (event.timeStamp - start.timeStamp).inMicroseconds;
+        if (micros > 0 && micros <= 150000) {
+          final average =
+              (start.position.dx - event.position.dx) * 1e6 / micros;
+          if (average.abs() > velocity.abs()) velocity = average;
+        }
+      }
+      _finish(velocity);
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  void _finish(double? velocity) {
+    _start = null;
+    resolve(GestureDisposition.rejected);
+    if (!_dragging) return;
+    _dragging = false;
+    onFinish(velocity);
+  }
+
+  @override
+  void rejectGesture(int pointer) => _start = null;
+
+  @override
+  void didStopTrackingLastPointer(int pointer) => _tracking = false;
+}
+
 /// The reader. The top-ranked published paper fills the screen; a tap on the
 /// page hides the bars. A floating toolbar names the paper being read and opens a
 /// sheet to switch between the question's papers, and holds the likes; the menu
@@ -35,10 +258,14 @@ class QuestionScreen extends ConsumerStatefulWidget {
     super.key,
     required this.id,
     this.summary,
+    this.active = true,
+    this.onPaperChanged,
     this.submissionId,
   });
 
   final int id;
+  final bool active;
+  final ValueChanged<PaperGestures?>? onPaperChanged;
 
   /// The paper to open on, e.g. a contributor's own copy; otherwise the best
   /// rated.
@@ -57,6 +284,12 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   var _countedQuestion = false;
   var _chrome = true;
   (int, int)? _page;
+
+  @override
+  void dispose() {
+    widget.onPaperChanged?.call(null);
+    super.dispose();
+  }
 
   /// Votes and reports made here, over what the question and your interactions
   /// said when they loaded.
@@ -156,7 +389,17 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     });
   }
 
+  @override
+  void didUpdateWidget(QuestionScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      final question = ref.read(questionProvider(widget.id)).value;
+      if (question != null) _countViews(question);
+    }
+  }
+
   void _countViews(QuestionDetail question) {
+    if (!widget.active) return;
     final counter = ref.read(viewCounterProvider);
     if (!_countedQuestion) {
       _countedQuestion = true;
@@ -183,6 +426,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   void _select(QuestionDetail question, int id) {
     setState(() {
       _selectedId = id;
+      widget.onPaperChanged?.call(null);
       _page = null;
       _chrome = true;
     });
@@ -197,6 +441,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     return switch (ref.watch(questionProvider(widget.id))) {
       AsyncData(:final value) => _buildReader(context, value),
       AsyncError(:final error) => Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
         appBar: _placeholderBar(),
         body: StateMessage(
           icon: isOffline(error)
@@ -219,16 +464,40 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
         ),
       ),
       _ => Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
         appBar: _placeholderBar(),
         body: const Center(child: CircularProgressIndicator()),
       ),
     };
   }
 
-  AppBar _placeholderBar() => AppBar(
-    title: _Title(
-      title: widget.summary?.course.name ?? '',
-      details: widget.summary == null ? null : questionDetails(widget.summary!),
+  static const barHeight = 64.0;
+
+  PreferredSizeWidget _placeholderBar() => PreferredSize(
+    preferredSize: const Size.fromHeight(barHeight),
+    child: _header(widget.summary, const [SizedBox(width: 144)]),
+  );
+
+  Widget _header(Question? question, List<Widget> actions) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    child: Padding(
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+      child: SizedBox(
+        height: barHeight,
+        child: Row(
+          children: [
+            BackButton(onPressed: () => _back(context)),
+            Expanded(
+              child: _Title(
+                title: question?.course.name ?? '',
+                details: question == null ? null : questionDetails(question),
+              ),
+            ),
+            ...actions,
+            const SizedBox(width: 4),
+          ],
+        ),
+      ),
     ),
   );
 
@@ -285,7 +554,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     ref
       ..watch(interactionsProvider(widget.id))
       ..watch(profileProvider);
-    const barHeight = 64.0;
+
     const motion = Duration(milliseconds: 220);
 
     // Opened from a link, the paper is all there is: back goes to Home.
@@ -312,6 +581,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                         child: ref.watch(paperViewerProvider)(
                           url,
                           PaperViewEvents(
+                            onReady: widget.onPaperChanged,
                             onTap: () => setState(() => _chrome = !_chrome),
                             onPage: (page, count) {
                               if (mounted) {
@@ -343,104 +613,74 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                 duration: motion,
                 curve: Curves.easeOutCubic,
                 offset: _chrome ? Offset.zero : const Offset(0, -1),
-                child: Material(
-                  color: scheme.surface,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: padding.top),
-                    child: SizedBox(
-                      height: barHeight,
-                      child: Row(
-                        children: [
-                          BackButton(onPressed: () => _back(context)),
-                          Expanded(
-                            child: _Title(
-                              title: question.course.name,
-                              details: questionDetails(summary),
-                            ),
-                          ),
-                          if (url != null && selected != null)
-                            IconButton.filledTonal(
-                              tooltip: 'Ask AI',
-                              icon: const Icon(Icons.auto_awesome_rounded),
-                              onPressed: () => showAskAiSheet(
-                                context,
-                                paper: AskAiPaper(
-                                  course: question.course.name,
-                                  examType: question.examType.name,
-                                  semester: question.semester.name,
-                                  department: question.department.shortName,
-                                  url:
-                                      '$apiBaseUrl/questions/${question.id}'
-                                      '?submission=${selected.id}',
-                                  text: selected.text,
-                                ),
-                                onSendPdf: () => _sendPdf(
-                                  url,
-                                  _fileName(
-                                    question,
-                                    published,
-                                    titles,
-                                    selected,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          IconButton(
-                            tooltip: saved ? 'Remove from saved' : 'Save',
-                            isSelected: saved,
-                            selectedIcon: Icon(
-                              Icons.bookmark_rounded,
-                              color: scheme.primary,
-                            ),
-                            icon: const Icon(Icons.bookmark_border_rounded),
-                            onPressed: () {
-                              ref
-                                  .read(savedQuestionsProvider.notifier)
-                                  .toggle(summary);
-                              if (!saved) {
-                                unawaited(
-                                  ref.read(reviewPromptProvider).paperSaved(),
-                                );
-                              }
-                              ScaffoldMessenger.of(context)
-                                ..hideCurrentSnackBar()
-                                ..showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      saved ? 'Removed from saved' : 'Saved',
-                                    ),
-                                  ),
-                                );
-                            },
-                          ),
-                          if (url != null && selected != null)
-                            _PaperMenu(
-                              reported: _isReported(selected),
-                              own: _isOwn(selected),
-                              onShareLink: () {
-                                analytics.sharePaperLink(widget.id);
-                                SharePlus.instance.share(
-                                  ShareParams(
-                                    uri: Uri.parse(
-                                      '$apiBaseUrl/questions/${widget.id}',
-                                    ),
-                                  ),
-                                );
-                              },
-                              onOpenInBrowser: () => openInBrowser(url),
-                              onReport: () => _report(
-                                selected,
-                                published.length > 1
-                                    ? titles[selected.id]
-                                    : null,
-                              ),
-                            ),
-                          const SizedBox(width: 4),
-                        ],
+                child: _header(summary, [
+                  if (url != null && selected != null)
+                    IconButton.filledTonal(
+                      tooltip: 'Ask AI',
+                      icon: const Icon(Icons.auto_awesome_rounded),
+                      onPressed: () => showAskAiSheet(
+                        context,
+                        paper: AskAiPaper(
+                          course: question.course.name,
+                          examType: question.examType.name,
+                          semester: question.semester.name,
+                          department: question.department.shortName,
+                          url:
+                              '$apiBaseUrl/questions/${question.id}'
+                              '?submission=${selected.id}',
+                          text: selected.text,
+                        ),
+                        onSendPdf: () => _sendPdf(
+                          url,
+                          _fileName(question, published, titles, selected),
+                        ),
                       ),
                     ),
+                  IconButton(
+                    tooltip: saved ? 'Remove from saved' : 'Save',
+                    isSelected: saved,
+                    selectedIcon: Icon(
+                      Icons.bookmark_rounded,
+                      color: scheme.primary,
+                    ),
+                    icon: const Icon(Icons.bookmark_border_rounded),
+                    onPressed: () {
+                      ref.read(savedQuestionsProvider.notifier).toggle(summary);
+                      if (!saved) {
+                        unawaited(ref.read(reviewPromptProvider).paperSaved());
+                      }
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              saved ? 'Removed from saved' : 'Saved',
+                            ),
+                          ),
+                        );
+                    },
                   ),
-                ),
+                  if (url != null && selected != null)
+                    _PaperMenu(
+                      reported: _isReported(selected),
+                      own: _isOwn(selected),
+                      onShareLink: () {
+                        analytics.sharePaperLink(widget.id);
+                        SharePlus.instance.share(
+                          ShareParams(
+                            uri: Uri.parse(
+                              '$apiBaseUrl/questions/${widget.id}',
+                            ),
+                          ),
+                        );
+                      },
+                      onOpenInBrowser: () => openInBrowser(url),
+                      onReport: () => _report(
+                        selected,
+                        published.length > 1 ? titles[selected.id] : null,
+                      ),
+                    ),
+                ]),
               ),
             ),
             // Page counter

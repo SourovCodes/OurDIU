@@ -209,7 +209,8 @@ class _CourseScreenState extends ConsumerState<CourseScreen> {
             ),
             RowGroup(
               children: [
-                for (final q in rows) QuestionRow(q, withinSemester: true),
+                for (final q in rows)
+                  QuestionRow(q, withinSemester: true, sequence: shown),
               ],
             ),
             const SizedBox(height: 14),

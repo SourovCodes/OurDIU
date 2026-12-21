@@ -15,8 +15,14 @@ String questionDetails(Question q) => [
 /// "Summer 26" never wraps between its words; the line breaks at the dots.
 String _keepTogether(String part) => part.replaceAll(' ', '\u00A0');
 
-void openQuestion(BuildContext context, Question q) =>
-    context.push('/questions/${q.id}', extra: q);
+void openQuestion(
+  BuildContext context,
+  Question q, {
+  List<Question>? sequence,
+}) => context.push(
+  '/questions/${q.id}',
+  extra: sequence != null && sequence.length > 1 ? sequence : q,
+);
 
 /// Rows that belong together, drawn as one rounded block with hairline gaps
 /// (Material 3 Expressive's segmented list).
@@ -53,9 +59,13 @@ class QuestionRow extends StatelessWidget {
     super.key,
     this.withinCourse = false,
     this.withinSemester = false,
+    this.sequence,
   });
 
   final Question question;
+
+  /// Visible questions in reading order when opened from a course.
+  final List<Question>? sequence;
 
   /// On a course's page the course name is known, so the row leads with the
   /// semester.
@@ -72,7 +82,7 @@ class QuestionRow extends StatelessWidget {
     return Material(
       color: theme.colorScheme.surfaceContainerLow,
       child: InkWell(
-        onTap: () => openQuestion(context, q),
+        onTap: () => openQuestion(context, q, sequence: sequence),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(

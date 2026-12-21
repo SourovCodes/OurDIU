@@ -32,8 +32,9 @@ Submission submission(
 QuestionDetail questionDetail(
   List<Submission> submissions, {
   int pendingReview = 0,
+  int id = 7,
 }) => QuestionDetail(
-  id: 7,
+  id: id,
   department: const Department(
     id: 1,
     name: 'Computer Science',
@@ -52,7 +53,7 @@ QuestionDetail questionDetail(
   viewCount: 0,
   viewsToday: null,
   submissions: submissions,
-  viewToken: 'token-7',
+  viewToken: 'token-$id',
 );
 
 const cse = DepartmentListItem(

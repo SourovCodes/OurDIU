@@ -260,13 +260,28 @@ GoRouter buildRouter({String initialLocation = '/home'}) => GoRouter(
     GoRoute(
       parentNavigatorKey: _rootKey,
       path: '/questions/:id',
-      builder: (context, state) => QuestionScreen(
-        id: _id(state),
-        summary: state.extra is Question ? state.extra as Question : null,
-        submissionId: int.tryParse(
-          state.uri.queryParameters['submission'] ?? '',
-        ),
-      ),
+      builder: (context, state) {
+        final id = _id(state);
+        final extra = state.extra;
+        if (extra is List<Question> && extra.length > 1) {
+          final index = extra.indexWhere((q) => q.id == id);
+          if (index >= 0) {
+            return QuestionPager(
+              key: ObjectKey(extra),
+              questions: extra,
+              index: index,
+            );
+          }
+        }
+        return QuestionScreen(
+          key: ValueKey(id),
+          id: id,
+          summary: extra is Question ? extra : null,
+          submissionId: int.tryParse(
+            state.uri.queryParameters['submission'] ?? '',
+          ),
+        );
+      },
     ),
   ],
 );

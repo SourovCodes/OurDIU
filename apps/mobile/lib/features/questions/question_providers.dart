@@ -43,9 +43,19 @@ final viewCounterProvider = Provider<ViewCounter>(
   (ref) => ViewCounter(ref.watch(qbApiProvider)),
 );
 
+/// The reader can leave a zoomed document alone and stop any residual
+/// vertical fling when a horizontal page turn begins.
+typedef PaperGestures = ({bool Function() canPan, VoidCallback stopScroll});
+
 /// What the reader needs to hear from the PDF viewer.
 class PaperViewEvents {
-  const PaperViewEvents({required this.onTap, required this.onPage});
+  const PaperViewEvents({
+    required this.onTap,
+    required this.onPage,
+    this.onReady,
+  });
+
+  final ValueChanged<PaperGestures>? onReady;
 
   /// A single tap on the page: shows or hides the bars.
   final VoidCallback onTap;
@@ -93,6 +103,17 @@ class _PaperViewState extends State<PaperView> {
           return true;
         },
         onViewerReady: (document, controller) {
+          widget.events.onReady?.call((
+            canPan: () =>
+                controller.isReady &&
+                controller.documentSize.width * controller.currentZoom >
+                    controller.viewSize.width + 1,
+            stopScroll: () {
+              if (controller.isReady) {
+                controller.stopInteractiveViewerAnimation();
+              }
+            },
+          ));
           _pageCount = document.pages.length;
           widget.events.onPage(controller.pageNumber ?? 1, _pageCount);
         },

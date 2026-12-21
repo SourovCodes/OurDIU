@@ -2,9 +2,6 @@ import api, { type QueueJob } from "@ourdiu/api";
 import { createRequestHandler } from "react-router";
 import { canonicalHostRedirect } from "../app/lib/redirect";
 
-// The chat: one Durable Object for every chat (wrangler.jsonc).
-export { ChatHub } from "@ourdiu/api";
-
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),
   import.meta.env.MODE,

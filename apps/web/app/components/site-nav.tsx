@@ -27,8 +27,6 @@ const NAV_ITEMS: Record<Product["id"], NavItem[]> = {
   routine: [],
   // One page: the maker itself.
   cover: [],
-  // One page: the chat itself.
-  chat: [],
 };
 
 /** The space's menu: the Class Routine's places follow the department. */

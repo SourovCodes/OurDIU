@@ -5,11 +5,9 @@ import { handleError, handleNotFound, validationHook } from "./lib/errors";
 import { openApiConfig } from "./lib/openapi";
 import { contextMiddleware } from "./middleware/context";
 import { adminRoutes } from "./routes/admin";
-import { adminChatRoutes } from "./routes/admin-chat";
 import { adminRoutineRoutes } from "./routes/admin-routine";
 import { appRoutes } from "./routes/app";
 import { avatarRoutes } from "./routes/avatars";
-import { chatRoutes } from "./routes/chat";
 import { contributorRoutes } from "./routes/contributors";
 import { coverPageRoutes } from "./routes/cover-page";
 import { engagementRoutes } from "./routes/engagement";
@@ -42,9 +40,7 @@ export function createApp() {
     .route("/me", meRoutes)
     .route("/routine", routineRoutes)
     .route("/cover-page", coverPageRoutes)
-    .route("/chat", chatRoutes)
     .route("/admin/routine", adminRoutineRoutes)
-    .route("/admin/chat", adminChatRoutes)
     .route("/admin", adminRoutes)
     .route("/app", appRoutes)
     .route("/", engagementRoutes)

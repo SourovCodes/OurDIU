@@ -3,7 +3,6 @@ import {
   FileSignature,
   FileText,
   type LucideIcon,
-  MessagesSquare,
 } from "lucide-react";
 import { loginReturnPath } from "~/lib/redirect";
 
@@ -12,7 +11,7 @@ import { loginReturnPath } from "~/lib/redirect";
  * its own header and menu, and none shows another's data.
  */
 export type Product = {
-  id: "questions" | "routine" | "cover" | "chat";
+  id: "questions" | "routine" | "cover";
   name: string;
   /** What it is, in the app's words, e.g. "Question papers". */
   title: string;
@@ -98,24 +97,6 @@ export const PRODUCTS: Product[] = [
         "bg-[#ffddb3] text-[#291800] dark:bg-[#614000] dark:text-[#ffddb3]",
       accent: "text-[#805600] dark:text-[#ffb951]",
       onAccent: "text-white dark:text-[#614000]",
-    },
-  },
-  {
-    id: "chat",
-    name: "Chat",
-    title: "Chat with a DIU student",
-    tagline: "Meet a random DIU student, or a study partner for a course",
-    description:
-      "One-to-one chat with a random DIU student: anyone, your department, or someone studying the same course.",
-    icon: MessagesSquare,
-    href: "/chat",
-    status: "live",
-    shape: "quiz",
-    tone: {
-      container:
-        "bg-[#cde5ff] text-[#001d32] dark:bg-[#004a75] dark:text-[#cde5ff]",
-      accent: "text-[#00639b] dark:text-[#94ccff]",
-      onAccent: "text-white dark:text-[#004a75]",
     },
   },
 ];

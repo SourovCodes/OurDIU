@@ -91,19 +91,6 @@ export default function Privacy() {
           that record.
         </p>
         <p>
-          <strong>In the chat</strong> (one-to-one with a random student, for
-          DIU email accounts), the other student never sees your name, email or
-          photo: only that you’re from DIU and why you were matched (your
-          department, from your student ID, or the course you both picked).
-          Messages pass through the site to the other student and aren’t saved:
-          each chat’s last 50 messages are held for 10 minutes after it ends,
-          only so either of you can report it, then deleted. Phone numbers,
-          emails, links and social media names are hidden from messages
-          automatically. If you report or block someone, the site keeps who
-          blocked whom, and for a report the reason and that chat’s last 50
-          messages, for an admin to review.
-        </p>
-        <p>
           <strong>View counts</strong> aren’t tied to you: a cookie in your
           browser only remembers which pages it already counted today (see the{" "}
           <Link to="/cookies">cookie notice</Link>).
@@ -262,16 +249,10 @@ export default function Privacy() {
             An email waiting to be sent, until it is sent (within minutes).
           </li>
           <li>
-            Chat messages aren’t kept: a chat’s last messages are deleted 10
-            minutes after it ends. Reports about a chat, with its last messages,
-            are deleted after 90 days; blocks stay until your account is
-            deleted.
-          </li>
-          <li>
-            If your account is deleted, your likes, dislikes, reports, chat
-            blocks and saved papers are deleted with it. Papers you published,
-            and the review messages you wrote on them, stay, no longer linked to
-            you; ask, and their public copies are re-made without your name.
+            If your account is deleted, your likes, dislikes, reports and saved
+            papers are deleted with it. Papers you published, and the review
+            messages you wrote on them, stay, no longer linked to you; ask, and
+            their public copies are re-made without your name.
           </li>
         </ul>
       </LegalSection>
